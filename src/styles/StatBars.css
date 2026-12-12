@@ -1,0 +1,87 @@
+.stat-bars {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+.stat {
+  /* Each level swaps the color the fill and icon use. */
+  --stat-color: var(--stat-good);
+}
+.stat[data-level='warn'] {
+  --stat-color: var(--stat-warn);
+}
+.stat[data-level='low'] {
+  --stat-color: var(--stat-low);
+}
+
+.stat__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  margin-bottom: var(--space-1);
+  font-size: var(--text-sm);
+}
+
+.stat__icon {
+  width: 18px;
+  height: 18px;
+  flex: none;
+  fill: none;
+  stroke: var(--stat-color);
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  transition: stroke var(--dur-med) var(--ease-out);
+}
+
+.stat__label {
+  font-weight: 600;
+}
+
+.stat__value {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.stat__track {
+  position: relative;
+  height: 12px;
+  border-radius: 999px;
+  background: var(--stat-track);
+  box-shadow: inset 0 1px 2px rgba(42, 38, 34, 0.18);
+  overflow: hidden;
+}
+
+/*
+ * The fill is full width and scaled horizontally. Animating transform
+ * is cheaper than animating width, and scaleX(0..1) maps directly to the
+ * 0..100 stat.
+ */
+.stat__fill {
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.28), transparent 60%),
+    var(--stat-color);
+  transform-origin: left center;
+  transform: scaleX(var(--fill));
+  transition:
+    transform var(--dur-slow) var(--ease-out),
+    background-color var(--dur-med) var(--ease-out);
+  /* "backwards" (not "both") so the animation releases control afterwards
+     and later value changes use the transition above. */
+  animation: stat-fill-in 900ms var(--ease-out) backwards;
+}
+
+/* On first render the bars sweep in from empty. */
+@keyframes stat-fill-in {
+  from {
+    transform: scaleX(0);
+  }
+}
