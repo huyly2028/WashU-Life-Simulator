@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BUILDINGS, FILLER_BUILDINGS, SCENERY, MAP_WIDTH, MAP_HEIGHT } from '../data/mapLayout.js';
+import { findRoute } from '../data/mapPaths.js';
 import { asset } from '../assets.js';
-import useCamera from '../hooks/useCamera.js';
-import useWalk from '../hooks/useWalk.js';
+import { centeredOn, clampCamera, easeToward } from '../game/camera.js';
+import { createAutoWalk, sampleAutoWalk } from '../game/autoWalk.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
-import PlayerToken, { FRAME_H } from './PlayerToken.jsx';
+import PlayerToken, { FRAME_H, paintPlayer } from './PlayerToken.jsx';
 import '../styles/CampusMap.css';
 
 // Whole-number map scale: 2x normally, 3x on very wide screens. Never fractional.
@@ -22,6 +23,12 @@ function useMapScale() {
 }
 
 const doorOf = (locationId) => BUILDINGS.find((b) => b.location === locationId).door;
+
+// The point the camera centers on: the middle of the player's body.
+const focusOf = (p) => ({ x: p.x, y: p.y - FRAME_H / 2 });
+
+const WALK_CYCLE = [0, 1, 0, 2]; // sheet columns: stand, walk A, stand, B
+const FRAME_MS = 125; // 8 fps
 
 // A press that moves farther than this (screen px) is a drag, not a click.
 const DRAG_THRESHOLD = 5;
@@ -66,24 +73,34 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
 }
 
 /**
+ * The campus: ground, sorted sprites, the player and the camera.
+ *
+ * Everything that moves every frame (the player and the camera) lives in
+ * refs and is advanced by ONE requestAnimationFrame loop, which writes the
+ * results straight to the DOM. React only re-renders for things that change
+ * rarely (scale, hover labels, which buildings are clickable).
+ *
  * Props:
- *   location         where the player is (a location id)
+ *   location         the last building the player entered (a location id)
+ *   spawnKey         changes when the player should reappear at that
+ *                    location's door facing down (a new day, a restart)
  *   interactiveIds   building ids that are clickable right now
- *   insets           screen px covered by UI on each side (see useCamera)
+ *   insets           screen px covered by UI on each side (see game/camera.js)
  *   onWalkStart      called when the player sets off for another building
- *   onArrive         called with a location id when the player reaches a
- *                    building (immediately if they're already there)
+ *   onArrive         called with a location id when the player enters a building
  */
-export default function CampusMap({ location, interactiveIds, insets, onWalkStart, onArrive }) {
+export default function CampusMap({ location, spawnKey, interactiveIds, insets, onWalkStart, onArrive }) {
   const scale = useMapScale();
   const reducedMotion = usePrefersReducedMotion();
   const viewportRef = useRef(null);
-  const [view, setView] = useState({ w: 0, h: 0 });
+  const worldRef = useRef(null);
+  const playerElRef = useRef(null);
+  const [size, setSize] = useState({ w: 0, h: 0 });
 
   // Track the viewport size so the camera can center and clamp.
   useLayoutEffect(() => {
     const el = viewportRef.current;
-    const measure = () => setView({ w: el.clientWidth, h: el.clientHeight });
+    const measure = () => setSize({ w: el.clientWidth, h: el.clientHeight });
     measure();
     const ro = new ResizeObserver(measure);
     ro.observe(el);
@@ -92,41 +109,108 @@ export default function CampusMap({ location, interactiveIds, insets, onWalkStar
 
   const worldW = MAP_WIDTH * scale;
   const worldH = MAP_HEIGHT * scale;
-  const camera = useCamera({ scale, view, worldW, worldH, insets, reducedMotion });
-  const walk = useWalk({ reducedMotion });
 
-  // While walking the player is wherever the animation says; otherwise
-  // they stand at the door of their current location.
-  const player = walk.walkPos ?? doorOf(location);
-  // The point the camera centers on: the middle of the player's body.
-  const focusOf = (p) => ({ x: p.x, y: p.y - FRAME_H / 2 });
-  const playerFocus = focusOf(player);
+  // ---- Per-frame state (refs, never React state) -------------------------
+  // player: feet position in map px (floats; painted rounded), facing, frame.
+  const playerRef = useRef(null);
+  if (!playerRef.current) playerRef.current = { ...doorOf(location), dir: 'down', frame: 0, anim: 0 };
+  const camRef = useRef({ x: 0, y: 0 }); // exact (float) camera position
+  const autoRef = useRef(null); // the click-to-travel walk in progress
+  const freeCamRef = useRef(false); // true after a drag: camera stays put
+  const lookRef = useRef(null); // a map point to look at instead of the player
+  const snapCamRef = useRef(true); // jump (don't ease) on the next frame
 
-  // Center on the player at load, and again whenever the scale or the
-  // viewport size changes (old pixel positions no longer line up).
+  // Latest props and sizes for the loop and stable handlers.
+  const latest = useRef();
+  latest.current = {
+    location,
+    onWalkStart,
+    onArrive,
+    reducedMotion,
+    view: { scale, w: size.w, h: size.h, worldW, worldH, insets },
+  };
+
+  // Snap the camera after anything that changes pixel positions wholesale.
   useLayoutEffect(() => {
-    if (view.w) camera.jumpTo(playerFocus);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scale, view.w, view.h, insets.top]);
+    snapCamRef.current = true;
+  }, [scale, size.w, size.h, insets.top]);
 
-  // When a panel opens or closes, re-center the player in the space left.
-  useEffect(() => {
-    if (view.w && !walk.isWalking()) camera.glideTo(playerFocus);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [insets.right, insets.bottom]);
-
-  // When the location changes (arriving, or waking up back in your room),
-  // ease the camera over to the player. After a walk the camera is already
-  // following, so this just settles it.
-  const firstLocation = useRef(true);
-  useEffect(() => {
-    if (firstLocation.current) {
-      firstLocation.current = false;
+  // A new day (or a restart): back at the door of the current location,
+  // facing down.
+  const firstSpawn = useRef(true);
+  useLayoutEffect(() => {
+    if (firstSpawn.current) {
+      firstSpawn.current = false;
       return;
     }
-    camera.glideTo(playerFocus);
+    autoRef.current = null;
+    playerRef.current = { ...doorOf(location), dir: 'down', frame: 0, anim: 0 };
+    freeCamRef.current = false;
+    lookRef.current = null;
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [location]);
+  }, [spawnKey]);
+
+  // ---- The loop ----------------------------------------------------------
+  useEffect(() => {
+    let raf = 0;
+    let last = performance.now();
+    let painted = { x: NaN, y: NaN };
+
+    const frame = (now) => {
+      const dt = Math.min(50, now - last); // a background tab shouldn't teleport anyone
+      last = now;
+      const L = latest.current;
+      const p = playerRef.current;
+
+      // 1. Move the player.
+      const walk = autoRef.current;
+      if (walk) {
+        walk.elapsed += dt;
+        const at = sampleAutoWalk(walk);
+        p.x = at.x;
+        p.y = at.y;
+        if (at.dir) p.dir = at.dir;
+        p.anim += dt;
+        p.frame = at.done ? 0 : WALK_CYCLE[Math.floor(p.anim / FRAME_MS) % WALK_CYCLE.length];
+        if (at.done) {
+          autoRef.current = null;
+          p.anim = 0;
+          L.onArrive?.(walk.location);
+        }
+      }
+
+      // 2. Move the camera: centered on the player (or on whatever the
+      //    keyboard focused), trailing a little, clamped to the map.
+      if (L.view.w) {
+        const cam = camRef.current;
+        if (!freeCamRef.current) {
+          const target = centeredOn(lookRef.current ?? focusOf(p), L.view);
+          if (snapCamRef.current || L.reducedMotion) {
+            cam.x = target.x;
+            cam.y = target.y;
+          } else {
+            easeToward(cam, target, dt);
+          }
+        } else {
+          Object.assign(cam, clampCamera(cam.x, cam.y, L.view));
+        }
+        snapCamRef.current = false;
+
+        // 3. Paint (only what changed).
+        const x = Math.round(cam.x);
+        const y = Math.round(cam.y);
+        if (x !== painted.x || y !== painted.y) {
+          worldRef.current.style.transform = `translate(${-x}px, ${-y}px)`;
+          painted = { x, y };
+        }
+      }
+      if (playerElRef.current) paintPlayer(playerElRef.current, p, L.view.scale);
+
+      raf = requestAnimationFrame(frame);
+    };
+    raf = requestAnimationFrame(frame);
+    return () => cancelAnimationFrame(raf);
+  }, []);
 
   // ---- Buildings ---------------------------------------------------------
   // Name tag for the hovered or focused building. Focus wins over hover so
@@ -135,60 +219,61 @@ export default function CampusMap({ location, interactiveIds, insets, onWalkStar
   const labelId = hover.focus ?? hover.pointer;
   const labelBuilding = labelId && BUILDINGS.find((b) => b.id === labelId);
 
-  // Handlers read the latest props through a ref so they never change
-  // identity, which keeps the memoized building layer from re-rendering.
-  const latest = useRef();
-  latest.current = { location, onWalkStart, onArrive, walk, camera };
+  const handleHover = useCallback((id, isFocus, fromKeyboard = false) => {
+    setHover((h) => (isFocus ? { ...h, focus: id } : { ...h, pointer: id }));
+    // Tabbing to a building that's off screen brings it into view. (Mouse
+    // and touch clicks also focus the button; those shouldn't move the map.)
+    if (fromKeyboard && id) {
+      const b = BUILDINGS.find((x) => x.id === id);
+      lookRef.current = { x: b.x + b.w / 2, y: b.bottom - b.h / 2 };
+      freeCamRef.current = false;
+    } else if (isFocus && !id) {
+      lookRef.current = null;
+    }
+  }, []);
 
-  const handleHover = useCallback(
-    (id, isFocus, fromKeyboard = false) => {
-      setHover((h) => (isFocus ? { ...h, focus: id } : { ...h, pointer: id }));
-      // Tabbing to a building that's off screen brings it into view. (Mouse
-      // and touch clicks also focus the button; those shouldn't move the map.)
-      if (fromKeyboard && id) {
-        const b = BUILDINGS.find((x) => x.id === id);
-        camera.glideTo({ x: b.x + b.w / 2, y: b.bottom - b.h / 2 });
-      }
-    },
-    [camera.glideTo], // eslint-disable-line react-hooks/exhaustive-deps
-  );
-
-  // Clicking a building: open it if we're there, otherwise walk to it.
+  // Clicking a building: enter it if we're there, otherwise walk to it.
   const handleActivate = useCallback((locationId) => {
-    const { location: here, onWalkStart: started, onArrive: arrived, walk: w, camera: cam } = latest.current;
-    if (w.isWalking()) return;
-    if (locationId === here) {
-      arrived?.(locationId);
+    const L = latest.current;
+    if (autoRef.current) return;
+    if (locationId === L.location) {
+      L.onArrive?.(locationId);
       return;
     }
-    started?.();
+    L.onWalkStart?.();
     setHover((h) => ({ ...h, pointer: null })); // the map is about to move under the cursor
-    w.start(here, locationId, (to) => {
-      cam.stopFollow();
-      arrived?.(to);
-    });
-    // Follow the walker (reads the newest position every frame).
-    if (w.isWalking()) cam.follow(() => focusOf(w.posRef.current ?? doorOf(locationId)));
-  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+    freeCamRef.current = false;
+    lookRef.current = null;
+    const route = findRoute(L.location, locationId);
+    if (L.reducedMotion || route.length < 2) {
+      const at = sampleAutoWalk(createAutoWalk(route, locationId));
+      Object.assign(playerRef.current, { x: at.x, y: at.y, frame: 0 }, at.dir && { dir: at.dir });
+      L.onArrive?.(locationId);
+      return;
+    }
+    autoRef.current = createAutoWalk(route, locationId);
+  }, []);
 
-  // Clicking anywhere (or pressing Enter/Space on a button) during a walk
-  // skips to the end. The click that skipped is swallowed so it doesn't
-  // also land on whatever was under the pointer.
+  // Clicking anywhere during a walk skips to the end. The click that
+  // skipped is swallowed so it doesn't also land on whatever was under the
+  // pointer.
   useEffect(() => {
     let swallowClick = false;
+    const skip = () => {
+      if (autoRef.current) autoRef.current.elapsed = autoRef.current.duration;
+    };
     const onPointerDown = (e) => {
-      if (!latest.current.walk.isWalking()) return;
+      if (!autoRef.current) return;
       e.stopPropagation();
       swallowClick = true;
-      latest.current.walk.skip();
+      skip();
     };
     const onClick = (e) => {
-      const w = latest.current.walk;
-      if (!swallowClick && !w.isWalking()) return;
+      if (!swallowClick && !autoRef.current) return;
       e.stopPropagation();
       e.preventDefault();
       swallowClick = false;
-      if (w.isWalking()) w.skip();
+      skip();
     };
     window.addEventListener('pointerdown', onPointerDown, true);
     window.addEventListener('click', onClick, true);
@@ -198,7 +283,7 @@ export default function CampusMap({ location, interactiveIds, insets, onWalkStar
     };
   }, []);
 
-  // ---- Drag (mouse or touch) to pan --------------------------------------
+  // ---- Drag (mouse or touch) to look around ------------------------------
   const dragRef = useRef(null);
   const suppressClickRef = useRef(false);
   const [dragging, setDragging] = useState(false);
@@ -216,7 +301,13 @@ export default function CampusMap({ location, interactiveIds, insets, onWalkStar
       // Capture so the drag keeps working if the pointer leaves the map.
       viewportRef.current.setPointerCapture(e.pointerId);
     }
-    if (d.moved) camera.panBy(e.clientX - d.x, e.clientY - d.y);
+    if (d.moved) {
+      // The camera stays where the drag leaves it until the player moves.
+      freeCamRef.current = true;
+      lookRef.current = null;
+      const cam = camRef.current;
+      Object.assign(cam, clampCamera(cam.x - (e.clientX - d.x), cam.y - (e.clientY - d.y), latest.current.view));
+    }
     d.x = e.clientX;
     d.y = e.clientY;
   };
@@ -249,7 +340,7 @@ export default function CampusMap({ location, interactiveIds, insets, onWalkStar
   };
 
   // Everything that never moves is built once per scale. Returning the same
-  // element tree lets React skip it entirely when the player re-renders.
+  // element tree lets React skip it entirely when the map re-renders.
   const staticLayer = useMemo(
     () => (
       <>
@@ -274,6 +365,7 @@ export default function CampusMap({ location, interactiveIds, insets, onWalkStar
     [scale, interactiveIds.join(','), handleActivate, handleHover],
   );
 
+  const cam = camRef.current;
   return (
     <div
       className={`map-viewport${dragging ? ' is-dragging' : ''}`}
@@ -287,16 +379,17 @@ export default function CampusMap({ location, interactiveIds, insets, onWalkStar
     >
       <div
         className="map-world"
+        ref={worldRef}
         style={{
           width: worldW,
           height: worldH,
-          transform: `translate(${-camera.cam.x}px, ${-camera.cam.y}px)`,
+          transform: `translate(${-Math.round(cam.x)}px, ${-Math.round(cam.y)}px)`,
           '--s': `${scale}px`, // one map pixel, for hover outlines and lifts
         }}
       >
         <GroundCanvas scale={scale} />
         {staticLayer}
-        <PlayerToken x={player.x} y={player.y} dir={walk.pose.dir} frame={walk.pose.frame} scale={scale} />
+        <PlayerToken player={playerRef.current} scale={scale} ref={playerElRef} />
         {labelBuilding && (
           <div
             className="building-label"

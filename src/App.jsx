@@ -97,6 +97,7 @@ export default function App() {
       <h1 className="visually-hidden">Freshman Year at WashU</h1>
       <CampusMap
         location={state.location}
+        spawnKey={state.dayIndex}
         interactiveIds={interactiveIds}
         insets={insets}
         onWalkStart={() => setOpenLocation(null)}
