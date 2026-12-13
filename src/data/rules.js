@@ -43,6 +43,11 @@ export const TIRED_ENERGY_BELOW = 20; // study actions give half Smarts
 export const BURNOUT_MENTAL_BELOW = 25; // burnout event at the start of a day
 export const SICK_PHYSICAL_BELOW = 25; // "you got sick" event: the day's actions are lost
 
+// Real weather on outdoor actions (locations with outdoor: true).
+export const WET_EXTRA_ENERGY = 4; // rain or snow: this much more Energy...
+export const WET_BENEFIT_FACTOR = 0.5; // ...and gains scaled by this (rounded)
+export const WARM_OUTDOOR_MENTAL = 4; // warm and clear: bonus Mental Health
+
 // Start-of-day check for trigger: "lowMental" encounters (Poppy's check-in).
 export const LOW_MENTAL_TRIGGER = 35;
 

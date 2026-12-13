@@ -85,14 +85,15 @@ export function gameReducer(state, action) {
       return { ...state, location: action.location };
 
     // Take one of the actions offered where the player is standing. It uses
-    // one of the day's actions, advances the clock, and applies its effects.
+    // one of the day's actions, advances the clock, and applies its effects
+    // (adjusted for action.weather, today's real weather, passed in).
     // Invalid requests (wrong place, no time, none left) change nothing.
     case 'DO_ACTION': {
       const chosen = LOCATIONS[state.location]?.actions.find((a) => a.id === action.actionId);
       if (!chosen || actionBlocker(state, chosen)) return state;
       return {
         ...state,
-        stats: applyEffects(state.stats, actionEffects(state, chosen).effects),
+        stats: applyEffects(state.stats, actionEffects(state, chosen, action.weather).effects),
         hour: state.hour + chosen.hours,
         actionsLeft: state.actionsLeft - 1,
       };

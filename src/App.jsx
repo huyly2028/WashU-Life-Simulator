@@ -211,8 +211,8 @@ export default function App() {
   // After the action, maybe a surprise event (rolled here, since the
   // reducer never uses randomness).
   const handleChoose = (actionId) => {
-    const action = locationActions(state, openLocation).find((a) => a.id === actionId);
-    dispatch({ type: 'DO_ACTION', actionId });
+    const action = locationActions(state, openLocation, weather).find((a) => a.id === actionId);
+    dispatch({ type: 'DO_ACTION', actionId, weather });
     closePanel();
     if (action?.result || action?.notes.length) {
       setActionResult({ key: Date.now(), label: action.label, text: action.result, notes: action.notes, effects: action.effects });
@@ -306,7 +306,7 @@ export default function App() {
           key={openLocation}
           ref={panelRef}
           locationId={openLocation}
-          actions={locationActions(state, openLocation)}
+          actions={locationActions(state, openLocation, weather)}
           onChoose={handleChoose}
           onClose={closePanel}
         />

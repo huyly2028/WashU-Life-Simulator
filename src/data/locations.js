@@ -10,6 +10,10 @@ import { NPCS } from './npcs.js';
 //   text     one line shown with the action (placeholder until real copy)
 //   result   optional line shown after doing it
 //   study    true for studying: half Smarts when Energy is low (rules.js)
+//
+// A location with `outdoor: true` feels the real weather: rain or snow make
+// its actions cost more Energy and give less, warm clear days add Mental
+// Health (state/selectors.js actionEffects).
 //   requires optional; the action only shows when it's met:
 //              { unlocked: id } needs that unlock from an encounter choice,
 //              { notFlag: name } hides it once that story flag is set
@@ -89,6 +93,7 @@ export const LOCATIONS = {
   },
 
   mudd: {
+    outdoor: true,
     name: 'Brookings Quad',
     place: 'Mudd Field',
     blurb: '[Placeholder: the quad and the big lawn]',
