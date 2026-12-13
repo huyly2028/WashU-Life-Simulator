@@ -107,6 +107,7 @@ export function applyChoiceToStory(state, encounter, choice) {
     next.relationships = relationships;
   }
 
+  if (choice.unlock && !next.unlocked.includes(choice.unlock)) next.unlocked = [...next.unlocked, choice.unlock];
   if (choice.setFlag) next.flags = { ...next.flags, [choice.setFlag]: true };
 
   if (encounter) {

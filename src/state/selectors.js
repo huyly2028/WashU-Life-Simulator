@@ -34,14 +34,24 @@ export function isBuildingInteractive(state, building) {
 
 // Why an action can't be taken right now, or null if it can.
 export function actionBlocker(state, action) {
+  if (!isActionVisible(state, action)) return 'Not available';
   if (state.actionsLeft <= 0) return 'No actions left today';
   if (state.hour + action.hours > DAY_END_HOUR) return 'Not enough time left today';
   return null;
 }
 
+// Whether an action is offered at all (some are unlocked by story choices).
+export function isActionVisible(state, action) {
+  const req = action.requires;
+  if (!req) return true;
+  if (req.unlocked && !state.unlocked.includes(req.unlocked)) return false;
+  if (req.notFlag && state.flags[req.notFlag]) return false;
+  return true;
+}
+
 // The actions at a location, each with { available, reason } attached.
 export function locationActions(state, locationId) {
-  return (LOCATIONS[locationId]?.actions ?? []).map((action) => {
+  return (LOCATIONS[locationId]?.actions ?? []).filter((a) => isActionVisible(state, a)).map((action) => {
     const reason = actionBlocker(state, action);
     return { ...action, available: reason === null, reason };
   });

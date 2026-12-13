@@ -1,3 +1,5 @@
+import { NPCS } from './npcs.js';
+
 // Every visitable place and the actions offered there.
 //
 // Action fields:
@@ -6,6 +8,9 @@
 //   hours    game time the action takes (the day runs 8:00 AM to midnight)
 //   effects  stat changes, shown to the player before they choose
 //   text     one line shown with the action (placeholder until real copy)
+//   requires optional; the action only shows when it's met:
+//              { unlocked: id } needs that unlock from an encounter choice,
+//              { notFlag: name } hides it once that story flag is set
 //
 // Effects are first-pass numbers for testing the loop; balancing happens in
 // Phase 6. Each action should cost something so there's no free lunch.
@@ -20,6 +25,17 @@ export const LOCATIONS = {
       { id: 'rest', label: 'Stay in and recharge', hours: 3, effects: { mental: 10, energy: 4, physical: -3 }, text: '[Blanket, snacks, a show]' },
       { id: 'call-home', label: 'Call home', hours: 1, effects: { mental: 8, smarts: -1 }, text: '[Family catch-up]' },
       { id: 'sleep-in', label: 'Sleep in', hours: 4, effects: { energy: 20, smarts: -5 }, text: '[Snooze button wins]' },
+      // Unlocked by the roommate's study offer (encounter huy-study-offer);
+      // more Smarts than studying alone, smaller Mental Health cost. Gone if
+      // they move out. The name comes from npcs.js.
+      {
+        id: 'studyWithHuy',
+        label: `Study with ${NPCS.roommate.name}`,
+        hours: 3,
+        effects: { smarts: 12, energy: -7, mental: -1 },
+        text: `[TODO: line for studying with ${NPCS.roommate.name}]`,
+        requires: { unlocked: 'studyWithHuy', notFlag: 'huyMovedOut' },
+      },
     ],
   },
 
