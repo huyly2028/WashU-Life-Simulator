@@ -6,6 +6,7 @@ import { centeredOn, clampCamera, easeToward } from '../game/camera.js';
 import { createAutoWalk, sampleAutoWalk } from '../game/autoWalk.js';
 import { directionFromKeys, facingFor, moveWithCollision, RUN_MULTIPLIER, WALK_SPEED } from '../game/movement.js';
 import { moveDirectionOf } from '../game/controls.js';
+import { canMove } from '../game/collision.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
 import PlayerToken, { FRAME_H, paintPlayer } from './PlayerToken.jsx';
@@ -185,7 +186,7 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
         const dir = directionFromKeys(heldRef.current);
         if (dir.x || dir.y) {
           const speed = WALK_SPEED * (runRef.current ? RUN_MULTIPLIER : 1);
-          moveWithCollision(p, dir, (speed * dt) / 1000);
+          moveWithCollision(p, dir, (speed * dt) / 1000, canMove);
           p.dir = facingFor(dir, p.dir);
           p.anim += dt;
           p.frame = WALK_CYCLE[Math.floor(p.anim / FRAME_MS) % WALK_CYCLE.length];
