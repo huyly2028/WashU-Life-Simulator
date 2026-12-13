@@ -1,7 +1,7 @@
 import json, sys
 sys.path.insert(0, '.')
 from people import ENCOUNTERS, NPCS
-from world import SURPRISE_EVENTS, ENDINGS, DAY_FLAVOR
+from world import SURPRISE_EVENTS, ENDINGS, DAY_FLAVOR, DAY_GOALS
 
 DAYS = ["move-in","first-day","club-fair","labor-day","regular-fall","first-midterm","fall-break","halloween",
         "second-midterm","thanksgiving","last-day-classes","fall-finals","last-final",
@@ -24,6 +24,7 @@ for e in ENCOUNTERS:
 for ev in SURPRISE_EVENTS:
     for c in ev["choices"]:
         if set(c["effects"])-STATS: errs.append("evstat "+ev["id"])
+assert set(DAY_GOALS)==set(DAYS) and all(g["location"] in LOCS for g in DAY_GOALS.values())
 assert set(DAY_FLAVOR)==set(DAYS), set(DAYS)^set(DAY_FLAVOR)
 print("errors:", errs or "none", "| encounters", len(ENCOUNTERS), "| events", len(SURPRISE_EVENTS))
 assert not errs
@@ -35,7 +36,7 @@ import os; os.makedirs('out', exist_ok=True)
 open('out/encounters.js','w').write(HDR + js("ENCOUNTERS", ENCOUNTERS))
 open('out/npcs.js','w').write(HDR + js("NPCS", NPCS))
 open('out/surpriseEvents.js','w').write(HDR + js("SURPRISE_EVENTS", SURPRISE_EVENTS))
-open('out/endings.js','w').write(HDR + js("ENDINGS", ENDINGS) + "\n" + js("DAY_FLAVOR", DAY_FLAVOR))
+open('out/endings.js','w').write(HDR + js("ENDINGS", ENDINGS) + "\n" + js("DAY_FLAVOR", DAY_FLAVOR) + "\n" + js("DAY_GOALS", DAY_GOALS))
 
 # ---------- readable script ----------
 def fx(c):
@@ -103,6 +104,9 @@ L+=["## Endings",""]
 for k,v in ENDINGS.items(): L+=[f"### {v['title']}",v["text"],""]
 L+=["## Day transition text","","| Day | Text |","|---|---|"]
 for d in DAYS: L.append(f"| {dayname(d)} | {DAY_FLAVOR[d]} |")
+L+=["","## Daily goals (Today list)","","| Day | Goal | Where | Reward |","|---|---|---|---|"]
+for d in DAYS:
+    g=DAY_GOALS[d]; L.append(f"| {dayname(d)} | {g['text']} | {g['location']} | "+", ".join(f"{k.capitalize()} {v:+d}" for k,v in g['reward'].items())+" |")
 open('out/dialogue_script.md','w').write("\n".join(L)+"\n")
 for n in ('encounters','npcs','surpriseEvents','endings'):
     os.system(f"node --check out/{n}.js 2>&1 || node -e \"import('/home/claude/dialogue/out/{n}.js').then(()=>console.log('{n} ok'))\"")

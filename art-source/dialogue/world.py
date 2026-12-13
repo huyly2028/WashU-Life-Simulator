@@ -137,3 +137,32 @@ DAY_FLAVOR = {
     "spring-finals": "The last finals of freshman year. You can see the finish line.",
     "last-day": "The last day of freshman year. Boxes everywhere. Hugs everywhere. Where did the year go?",
 }
+
+
+# One optional goal per day for the "Today" list. Completed by doing any action at `location` that day.
+DAY_GOALS = {
+    "move-in": dict(text="Unpack in Your Room", location="room", reward={"mental": 2}),
+    "first-day": dict(text="Find a study spot in Olin", location="olin", reward={"smarts": 2}),
+    "club-fair": dict(text="Check out the Club Fair on Mudd Field", location="mudd", reward={"mental": 2}),
+    "labor-day": dict(text="Enjoy the day off at the Village", location="village", reward={"mental": 3}),
+    "regular-fall": dict(text="Build a routine: work out at Sumers", location="sumers", reward={"physical": 3}),
+    "first-midterm": dict(text="Study at Olin before the midterm", location="olin", reward={"smarts": 3}),
+    "fall-break": dict(text="Recharge: sleep in at Your Room", location="room", reward={"energy": 4}),
+    "halloween": dict(text="Show off a costume at the Village", location="village", reward={"mental": 3}),
+    "second-midterm": dict(text="Hit the books at Olin", location="olin", reward={"smarts": 3}),
+    "thanksgiving": dict(text="Call home from Your Room", location="room", reward={"mental": 4}),
+    "last-day-classes": dict(text="Celebrate the last day of classes at Bear's Den", location="bd", reward={"energy": 3}),
+    "fall-finals": dict(text="Survive finals week at Olin", location="olin", reward={"smarts": 3}),
+    "last-final": dict(text="Pack up for winter break in Your Room", location="room", reward={"mental": 3}),
+    "spring-first-day": dict(text="Start a New Year's resolution at Sumers", location="sumers", reward={"physical": 3}),
+    "recruitment-1": dict(text="Grab lunch at Bear's Den between events", location="bd", reward={"energy": 3}),
+    "recruitment-2": dict(text="Burn off the nerves at Sumers", location="sumers", reward={"physical": 2}),
+    "bid-day": dict(text="Celebrate (or commiserate) at Bear's Den", location="bd", reward={"mental": 3}),
+    "valentines": dict(text="Treat yourself at Bear's Den", location="bd", reward={"mental": 3}),
+    "spring-midterm": dict(text="Study at Olin", location="olin", reward={"smarts": 3}),
+    "spring-break": dict(text="Actually rest, for once, in Your Room", location="room", reward={"energy": 5}),
+    "thurtene": dict(text="Go to Thurtene on Brookings Quad", location="mudd", reward={"mental": 4}),
+    "wild": dict(text="See WILD on Brookings Quad", location="mudd", reward={"mental": 5}),
+    "spring-finals": dict(text="One last push at Olin", location="olin", reward={"smarts": 3}),
+    "last-day": dict(text="Say goodbye to everyone at the Village", location="village", reward={"mental": 4}),
+}
