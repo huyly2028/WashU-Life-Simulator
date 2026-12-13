@@ -1,66 +1,38 @@
-/* Placeholder portrait: 64x64 art pixels shown at 2x. */
+/* NPC portrait: one 64x64 frame of the sheet at a whole-number scale.
+   --frame (0 neutral, 1 happy, 2 upset) picks the frame. */
 .portrait {
-  position: relative;
+  --scale: 2;
   flex: none;
-  display: grid;
-  place-items: center;
-  width: 128px;
-  height: 128px;
-  background: var(--portrait-bg, var(--slate-700));
+  width: calc(64px * var(--scale));
+  height: calc(64px * var(--scale));
+  background-repeat: no-repeat;
+  background-size: calc(192px * var(--scale)) calc(64px * var(--scale));
+  background-position: calc(var(--frame) * -64px * var(--scale)) 0;
+  image-rendering: pixelated;
   border: var(--px) solid var(--ink-900);
-  box-shadow:
-    inset 0 0 0 var(--px) var(--portrait-ring, var(--cream-300)),
-    var(--shadow-hard);
-  transition: box-shadow var(--dur-med) var(--ease-out);
+  box-shadow: var(--shadow-hard);
 }
 
-/* 1x, for lists (the ending screen). */
+/* After a choice the new expression hops up one art pixel. */
+.portrait--happy,
+.portrait--upset {
+  animation: portrait-react var(--dur-med) steps(2, end) both;
+}
+
+@keyframes portrait-react {
+  50% {
+    transform: translateY(calc(var(--px) * -2));
+  }
+}
+
+/* 1x, for lists (the ending screen): no hop there. */
 .portrait--small {
-  width: 64px;
-  height: 64px;
-}
-.portrait--small .portrait__initial {
-  font-size: 32px;
-}
-.portrait--small .portrait__mark {
-  top: 0;
-  right: var(--space-1);
-  font-size: 14px;
+  --scale: 1;
+  animation: none;
 }
 
-/* One color per NPC, from the shared palette. */
-.portrait[data-npc='roommate'] { --portrait-bg: var(--green-700); }
-.portrait[data-npc='ra'] { --portrait-bg: var(--slate-700); }
-.portrait[data-npc='luke'] { --portrait-bg: var(--red-500); }
-.portrait[data-npc='poppy'] { --portrait-bg: var(--gold-700); }
-.portrait[data-npc='professor'] { --portrait-bg: var(--ink-700); }
-.portrait[data-npc^='lead_'] { --portrait-bg: var(--red-900); }
-.portrait[data-npc^='big_'] { --portrait-bg: var(--green-900); }
-
-.portrait--happy { --portrait-ring: var(--gold-300); }
-.portrait--upset { --portrait-ring: var(--red-600); }
-
-.portrait__initial {
-  font-family: var(--font-display);
-  font-size: 64px;
-  font-weight: 700;
-  line-height: 1;
-  color: var(--cream-50);
-}
-
-.portrait__mark {
-  position: absolute;
-  top: var(--space-1);
-  right: var(--space-2);
-  font-family: var(--font-display);
-  font-size: 22px;
-  color: var(--portrait-ring);
-  animation: portrait-mark-in var(--dur-med) var(--ease-out) both;
-}
-
-@keyframes portrait-mark-in {
-  from {
-    opacity: 0;
-    transform: translateY(calc(var(--px) * 3));
+@media (prefers-reduced-motion: reduce) {
+  .portrait {
+    animation: none;
   }
 }

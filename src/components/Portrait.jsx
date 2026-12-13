@@ -1,21 +1,29 @@
 import { NPCS } from '../data/npcs.js';
+import { asset } from '../assets.js';
 import '../styles/Portrait.css';
 
+// Frame order in every portrait sheet (portraits/<id>.png, 192x64).
+const FRAMES = ['neutral', 'happy', 'upset'];
+
 /**
- * NPC portrait at its final size (64x64 art shown at 2x). The portrait
- * sheets aren't drawn yet, so this is the placeholder from the spec: a
- * colored square with the NPC's initial. `expression` ('neutral', 'happy',
- * 'upset') already drives it, as a border color and a small mark, so the
- * real sheets can drop in by switching to background-position frames.
- * `size="small"` is the 1x (64px) version used on the ending screen.
+ * NPC portrait from its sheet: three 64x64 frames (neutral, happy, upset)
+ * side by side, shown at 2x (128px) by default or 1x with size="small"
+ * (the ending screen). The frame is picked with background-position, and a
+ * change of expression gives a one-step hop so it reads as a reaction.
  */
 export default function Portrait({ npcId, expression = 'neutral', size }) {
   const npc = NPCS[npcId];
-  const sizeClass = size === 'small' ? ' portrait--small' : '';
+  const frame = Math.max(0, FRAMES.indexOf(expression));
   return (
-    <div className={`portrait portrait--${expression}${sizeClass}`} data-npc={npcId} aria-hidden="true">
-      <span className="portrait__initial">{npc?.name?.[0] ?? '?'}</span>
-      {expression !== 'neutral' && <span className="portrait__mark">{expression === 'happy' ? '♥' : '!'}</span>}
-    </div>
+    <div
+      // Re-keying on the expression restarts the hop animation.
+      key={expression}
+      className={`portrait portrait--${expression}${size === 'small' ? ' portrait--small' : ''}`}
+      style={{
+        backgroundImage: `url(${asset(`portraits/${npc?.portrait ?? npcId}.png`)})`,
+        '--frame': frame,
+      }}
+      aria-hidden="true"
+    />
   );
 }

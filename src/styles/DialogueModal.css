@@ -132,13 +132,12 @@
     flex-direction: row;
     gap: var(--space-3);
   }
-  .dialogue__speaker-col .portrait,
+  .dialogue__speaker-col .portrait {
+    --scale: 1;
+  }
   .dialogue__icon {
     width: 64px;
     height: 64px;
-  }
-  .dialogue__speaker-col .portrait__initial {
-    font-size: 32px;
   }
   .dialogue__name {
     min-width: 0;

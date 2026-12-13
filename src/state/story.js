@@ -322,6 +322,8 @@ export function epilogueFor(state, npcId) {
   const org = orgOf(npcId);
   const key =
     Object.keys(EPILOGUE_FLAGS).find((k) => lines[k] && state.flags[EPILOGUE_FLAGS[k]]) ??
+    // Rushed but never joined or declined (e.g. skipped Bid Day): no bid.
+    (npc.greek && !state.greek.member && lines.noBid ? 'noBid' : null) ??
     (lines.dating && state.romance === npcId ? 'dating' : null) ??
     (lines.declined && state.flags[DECLINED_FLAG[npcId]] ? 'declined' : null) ??
     (barkTier({ ...state, romance: null }, npcId));
