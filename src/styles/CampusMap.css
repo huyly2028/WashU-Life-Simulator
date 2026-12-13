@@ -41,3 +41,10 @@
   background-repeat: no-repeat;
   image-rendering: pixelated;
 }
+
+.map-viewport {
+  cursor: grab;
+}
+.map-viewport.is-dragging {
+  cursor: grabbing;
+}
