@@ -103,8 +103,8 @@ export function endingId(state) {
   const all = [smarts, energy, mental, physical];
   if (Math.min(...all) <= ENDING_BURNOUT_AT) return 'burnout';
   if (state.club && state.greek?.member && energy < ENDING_EVERYTHING_ENERGY_BELOW) return 'joined-everything';
-  if (smarts >= ENDING_DEANS_SMARTS) return 'deans-list';
   if (Math.min(...all) >= ENDING_BALANCED_MIN) return 'balanced';
+  if (smarts >= ENDING_DEANS_SMARTS) return 'deans-list';
   if (mental >= ENDING_LEGEND_MENTAL && smarts < ENDING_LEGEND_SMARTS_BELOW) return 'social-legend';
   return smarts >= mental ? 'deans-list' : 'social-legend';
 }

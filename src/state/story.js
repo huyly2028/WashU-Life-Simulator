@@ -295,16 +295,16 @@ const EPILOGUE_FLAGS = {
   raRec: 'raRec',
   profRec: 'profRec',
   declinedBid: 'declinedBid',
+  noBid: 'noBid',
 };
 const DECLINED_FLAG = { luke: 'lukeDeclined', poppy: 'poppyDeclined' };
 
 // Whether an NPC belongs on the ending screen: club leaders only for the club
-// you're in, bigs only for the track you rushed. A big also needs you to have
-// joined or turned down the bid: their other lines assume one or the other.
+// you're in, bigs only for the track you rushed (with no bid, their noBid line).
 function inEpilogue(state, npcId) {
   const npc = NPCS[npcId];
   if (npc.club) return state.club?.id === npc.club;
-  if (npc.greek) return state.greek?.track === npc.greek && (state.greek.member || Boolean(state.flags.declinedBid));
+  if (npc.greek) return state.greek?.track === npc.greek;
   return true;
 }
 
