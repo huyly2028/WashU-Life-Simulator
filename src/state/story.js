@@ -2,7 +2,8 @@
 // Pure functions over game state; the reducer and the UI both use them.
 // All content (lines, choices, numbers) lives in data/encounters.js.
 
-import { ENCOUNTERS } from '../data/encounters.js';
+import { ENCOUNTERS as STORY_ENCOUNTERS } from '../data/encounters.js';
+import { STAT_EVENTS } from '../data/statEvents.js';
 import { NPCS } from '../data/npcs.js';
 import { CALENDAR } from '../data/calendar.js';
 import {
@@ -17,9 +18,15 @@ import {
   BARK_LOW_MAX,
   BARK_HIGH_MIN,
   LOW_MENTAL_TRIGGER,
+  BURNOUT_MENTAL_BELOW,
+  SICK_PHYSICAL_BELOW,
   RANDOM_POOL_CHANCE,
 } from '../data/rules.js';
 
+// The story's encounters, then the stat-interaction events (burnout, sick),
+// which work the same way. Stat events come last so on a bad morning the
+// story's start-of-day talks play before the day is lost.
+const ENCOUNTERS = [...STORY_ENCOUNTERS, ...STAT_EVENTS];
 export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map((e) => [e.id, e]));
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -89,10 +96,12 @@ const AFTER_CHOICE_RULES = {
 };
 
 // Whether an encounter can play now: not played yet (or, for oncePer:
-// 'semester', not yet this semester), and every condition met.
+// 'semester', not yet this semester; `repeatable` ones any time), and every
+// condition met.
 export function isEligible(state, encounter) {
-  const fresh =
-    encounter.oncePer === 'semester'
+  const fresh = encounter.repeatable
+    ? true
+    : encounter.oncePer === 'semester'
       ? state.oncePer[encounter.id] !== CALENDAR[state.dayIndex]?.semester
       : !state.seenEncounters.includes(encounter.id);
   return (
@@ -110,6 +119,9 @@ const TRIGGERS = {
   // Mental Health below 35 (Poppy's check-in; she also needs to be at >= 3,
   // which the encounter's own requires covers).
   lowMental: (state) => state.stats.mental < LOW_MENTAL_TRIGGER,
+  // Stat interactions (data/statEvents.js).
+  burnout: (state) => state.stats.mental < BURNOUT_MENTAL_BELOW,
+  sick: (state) => state.stats.physical < SICK_PHYSICAL_BELOW,
 };
 
 // ---- When encounters happen ----------------------------------------------
@@ -125,10 +137,13 @@ export function morningEncounterIds(state) {
   return [...scheduled, ...triggered].map((e) => e.id);
 }
 
-// The next start-of-day encounter still to play (conditions are checked
-// again, since an earlier one in the queue may have changed things).
+// The next start-of-day encounter still to play. Conditions (and triggers)
+// are checked again, since an earlier one in the queue may have changed
+// things: if Poppy's check-in lifts Mental Health back over the line, the
+// burnout that was queued behind it doesn't happen.
 export function nextMorningEncounter(state) {
-  return state.morningQueue.map((id) => ENCOUNTER_BY_ID[id]).find((e) => e && isEligible(state, e)) ?? null;
+  const stillOn = (e) => !e.trigger || TRIGGERS[e.trigger]?.(state);
+  return state.morningQueue.map((id) => ENCOUNTER_BY_ID[id]).find((e) => e && isEligible(state, e) && stillOn(e)) ?? null;
 }
 
 // Today's scheduled encounters at buildings (not the random one).
@@ -235,7 +250,7 @@ export function applyChoiceToStory(state, encounter, choice) {
     next = AFTER_CHOICE_RULES[encounter.id]?.(next, choice) ?? next;
     if (encounter.oncePer === 'semester') {
       next.oncePer = { ...next.oncePer, [encounter.id]: CALENDAR[next.dayIndex]?.semester };
-    } else {
+    } else if (!encounter.repeatable) {
       next.seenEncounters = [...next.seenEncounters, encounter.id];
     }
     next.morningQueue = next.morningQueue.filter((id) => id !== encounter.id);

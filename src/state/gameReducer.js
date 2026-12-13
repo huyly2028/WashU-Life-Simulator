@@ -118,7 +118,13 @@ export function gameReducer(state, action) {
       const encounter = ENCOUNTER_BY_ID[action.id];
       const choice = encounter?.choices[action.choice];
       if (!choice || !isEligible(state, encounter)) return state;
-      return applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, encounter, choice);
+      // Some choices cost actions (burnout, getting sick).
+      const actionsLeft = Math.max(0, state.actionsLeft - (choice.costsActions ?? 0));
+      return applyChoiceToStory(
+        { ...state, stats: applyEffects(state.stats, choice.effects), actionsLeft },
+        encounter,
+        choice,
+      );
     }
 
     // The player picked a response to a surprise event. Which event fired
