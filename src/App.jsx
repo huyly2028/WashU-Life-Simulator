@@ -184,7 +184,7 @@ export default function App() {
           key={dialogue.id}
           encounter={dialogueEncounter}
           expressionFor={(choice) =>
-            choice ? expressionAfter(dialogueEncounter, choice) : expressionBefore(dialogueEncounter, state)
+            choice ? expressionAfter(dialogueEncounter, choice, state) : expressionBefore(dialogueEncounter, state)
           }
           onChoose={handleDialogueChoose}
           onDone={handleDialogueDone}

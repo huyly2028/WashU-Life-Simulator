@@ -26,6 +26,7 @@ export function createInitialState() {
     romance: null, // npc id of who you're dating (set once, on Valentine's)
     raisedAt: {}, // npc id -> choiceCount when their score last went up
     choiceCount: 0, // encounter choices made so far (a clock for raisedAt)
+    club: null, // { id, standing 0..10 } once you join one at the Club Fair
     flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
   };

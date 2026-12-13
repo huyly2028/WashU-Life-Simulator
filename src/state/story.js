@@ -5,7 +5,16 @@
 import { ENCOUNTERS } from '../data/encounters.js';
 import { NPCS } from '../data/npcs.js';
 import { CALENDAR } from '../data/calendar.js';
-import { RELATIONSHIP_MIN, RELATIONSHIP_MAX, HUY_MOVES_OUT_AT } from '../data/rules.js';
+import {
+  RELATIONSHIP_MIN,
+  RELATIONSHIP_MAX,
+  HUY_MOVES_OUT_AT,
+  STANDING_MIN,
+  STANDING_MAX,
+  STANDING_START,
+  STANDING_LOW_MAX,
+  STANDING_HIGH_MIN,
+} from '../data/rules.js';
 
 export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map((e) => [e.id, e]));
 
@@ -31,7 +40,19 @@ const REQUIREMENTS = {
   flag: (state, name) => Boolean(state.flags[name]),
   // null = not dating anyone; an npc id = dating them.
   romance: (state, who) => state.romance === who,
+  // { club: [min, max] }: in that club with standing in range.
+  standing: (state, ranges) => Object.entries(ranges).every(([org, range]) => {
+    const value = standingIn(state, org);
+    return value !== null && inRange(value, range);
+  }),
 };
+
+// Your standing in a club (or 'greek' for your chapter), or null if you
+// aren't a member.
+export function standingIn(state, org) {
+  if (org === 'greek') return state.greek?.member ? state.greek.standing : null;
+  return state.club?.id === org ? state.club.standing : null;
+}
 
 export function meetsRequires(state, encounter) {
   return Object.entries(encounter.requires ?? {}).every(([key, value]) => REQUIREMENTS[key]?.(state, value) ?? false);
@@ -42,6 +63,9 @@ export function meetsRequires(state, encounter) {
 const IMPLICIT_RULES = [
   // Once Huy has moved out they stop appearing.
   (state, e) => !(e.npc === 'roommate' && state.flags.huyMovedOut),
+  // Club leaders only appear once you're in their club. (Their encounters
+  // in the data don't list this as a requires.)
+  (state, e) => !NPCS[e.npc]?.club || state.club?.id === NPCS[e.npc].club,
 ];
 
 // Rules for specific choices that the data describes only in a `note`.
@@ -130,6 +154,15 @@ export function applyChoiceToStory(state, encounter, choice) {
 
   if (choice.setRomance) next.romance = choice.setRomance;
 
+  // Clubs: join one (standing starts in the middle), and standing changes
+  // for the club you're in, clamped to 0..10.
+  if (choice.joinClub) next.club = { id: choice.joinClub, standing: STANDING_START };
+  for (const [org, delta] of Object.entries(choice.standing ?? {})) {
+    if (org !== 'greek' && next.club?.id === org) {
+      next.club = { ...next.club, standing: clamp(next.club.standing + delta, STANDING_MIN, STANDING_MAX) };
+    }
+  }
+
   if (choice.unlock && !next.unlocked.includes(choice.unlock)) next.unlocked = [...next.unlocked, choice.unlock];
   if (choice.setFlag) next.flags = { ...next.flags, [choice.setFlag]: true };
 
@@ -143,13 +176,31 @@ export function applyChoiceToStory(state, encounter, choice) {
 
 // ---- Portrait expression ---------------------------------------------------
 
-// Neutral while the line is up; after a choice, happy if it raised the
-// relationship, upset if it lowered it, neutral if unchanged.
-export function expressionAfter(encounter, choice) {
-  const delta = choice?.relationship?.[encounter.npc] ?? 0;
-  if (delta > 0) return 'happy';
-  if (delta < 0) return 'upset';
+// Club leaders and bigs are measured by your standing in their org; everyone
+// else by their relationship score.
+const orgOf = (npcId) => NPCS[npcId]?.club ?? (NPCS[npcId]?.greek ? 'greek' : null);
+
+// Leaders and bigs: happy at standing >= 7, upset at <= 3, else neutral.
+function standingExpression(state, org) {
+  const value = standingIn(state, org);
+  if (value === null) return 'neutral';
+  if (value >= STANDING_HIGH_MIN) return 'happy';
+  if (value <= STANDING_LOW_MAX) return 'upset';
   return 'neutral';
 }
 
-export const expressionBefore = () => 'neutral';
+// While the line is up: neutral, or a leader's/big's standing expression.
+export function expressionBefore(encounter, state) {
+  const org = orgOf(encounter.npc);
+  return org ? standingExpression(state, org) : 'neutral';
+}
+
+// After a choice: happy if it raised the relationship (or standing), upset
+// if it lowered it; otherwise as before.
+export function expressionAfter(encounter, choice, state) {
+  const org = orgOf(encounter.npc);
+  const delta = org ? (choice.standing?.[org] ?? 0) : (choice.relationship?.[encounter.npc] ?? 0);
+  if (delta > 0) return 'happy';
+  if (delta < 0) return 'upset';
+  return expressionBefore(encounter, state);
+}

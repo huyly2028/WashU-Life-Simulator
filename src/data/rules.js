@@ -25,3 +25,11 @@ export const HUY_MOVES_OUT_AT = -5;
 
 // Dating someone adds this much Mental Health at the start of each spring day.
 export const ROMANCE_SPRING_MENTAL = 2;
+
+// Club (and chapter) standing: 0..10, starting in the middle. Leaders and
+// bigs look and talk by tier: low <= 3, neutral 4-6, high >= 7.
+export const STANDING_MIN = 0;
+export const STANDING_MAX = 10;
+export const STANDING_START = 5;
+export const STANDING_LOW_MAX = 3;
+export const STANDING_HIGH_MIN = 7;
