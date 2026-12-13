@@ -114,7 +114,7 @@ export function gameReducer(state, action) {
     case 'RESOLVE_EVENT': {
       const event = EVENT_BY_ID[action.id];
       const choice = event?.choices[action.choice];
-      if (!choice || !canFireEvent(state, event, action.location)) return state;
+      if (!choice || !canFireEvent(state, event, action.location, action.weather)) return state;
       const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, null, choice);
       return { ...next, firedEvents: [...state.firedEvents, event.id], eventDay: state.dayIndex };
     }

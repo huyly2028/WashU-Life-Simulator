@@ -22,6 +22,29 @@
   line-height: 1;
 }
 
+.clock__date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+/* Real weather: the 16px icon at 2x and the high. */
+.clock__weather {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.clock__weather img {
+  display: block;
+}
+
 .clock__row {
   display: flex;
   align-items: center;

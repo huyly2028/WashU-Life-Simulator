@@ -17,6 +17,7 @@ import {
 import { NPCS } from './data/npcs.js';
 import { EVENT_BY_ID, rollSurpriseEvent } from './state/events.js';
 import { SURPRISE_EVENT_CHANCE } from './data/rules.js';
+import { describeWeather, fetchYearWeather } from './api/weather.js';
 import { placeNpcs } from './game/npcPlacement.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
@@ -69,7 +70,18 @@ export default function App() {
     left: 0,
   };
 
+  // Real St. Louis weather for the whole year, fetched once. Not game state
+  // (never saved; refetched on load). Until it arrives, or if it fails,
+  // every day is neutral.
+  const [weatherByDate, setWeatherByDate] = useState({});
+  useEffect(() => {
+    const ctrl = new AbortController();
+    fetchYearWeather(ctrl.signal).then(setWeatherByDate);
+    return () => ctrl.abort();
+  }, []);
+
   const day = currentDay(state); // null after the last day of the year
+  const weather = describeWeather(day && weatherByDate[day.date]);
   const dayOver = day !== null && isDayOver(state);
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
@@ -167,7 +179,7 @@ export default function App() {
   const handleDialogueChoose = (choice) =>
     dispatch(
       dialogue.event
-        ? { type: 'RESOLVE_EVENT', id: dialogue.event, location: dialogue.location, choice }
+        ? { type: 'RESOLVE_EVENT', id: dialogue.event, location: dialogue.location, weather: dialogue.weather, choice }
         : { type: 'RESOLVE_ENCOUNTER', id: dialogue.id, choice },
     );
 
@@ -193,8 +205,8 @@ export default function App() {
   const handleChoose = (actionId) => {
     dispatch({ type: 'DO_ACTION', actionId });
     closePanel();
-    const event = rollSurpriseEvent(state, openLocation, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
-    if (event) setDialogue({ event: event.id, location: openLocation });
+    const event = rollSurpriseEvent(state, openLocation, weather, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
+    if (event) setDialogue({ event: event.id, location: openLocation, weather });
   };
 
   // Turning in early from the HUD: same card, but it can be cancelled.
@@ -250,7 +262,13 @@ export default function App() {
       {/* HUD floats over the map; pointer events pass through the gaps. */}
       <div className="hud" ref={hudRef}>
         {day && (
-          <ClockHUD day={day} dayIndex={state.dayIndex} hour={state.hour} actionsLeft={state.actionsLeft}>
+          <ClockHUD
+            day={day}
+            dayIndex={state.dayIndex}
+            hour={state.hour}
+            actionsLeft={state.actionsLeft}
+            weather={weather}
+          >
             <button
               type="button"
               className="pixel-button pixel-button--quiet clock__end"
