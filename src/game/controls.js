@@ -16,3 +16,9 @@ export const isNativeControl = (el) => Boolean(el?.closest?.('button, a[href], i
 
 // Typing in a text field (the save code box, later) never moves the player.
 export const isTextField = (el) => Boolean(el?.closest?.('input, textarea, select, [contenteditable="true"]'));
+
+// The controls in one line: the first-day hint, and (Phase 4) the in-game
+// menu, so the two never drift apart. Touch screens get their own line.
+export const CONTROLS_HINT = 'WASD / arrow keys to move · E to enter · or click a building';
+export const CONTROLS_HINT_TOUCH = 'Tap a building to walk there · tap the sign at a door to go in';
+export const isTouchOnly = () => window.matchMedia('(hover: none) and (pointer: coarse)').matches;

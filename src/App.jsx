@@ -8,6 +8,7 @@ import ClockHUD from './components/ClockHUD.jsx';
 import LocationPanel from './components/LocationPanel.jsx';
 import EndOfDay from './components/EndOfDay.jsx';
 import YearOver from './components/YearOver.jsx';
+import ControlsHint from './components/ControlsHint.jsx';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -24,6 +25,8 @@ export default function App() {
   // open, and whether the player asked to end the day early.
   const [openLocation, setOpenLocation] = useState(null);
   const [endingEarly, setEndingEarly] = useState(false);
+  // The first-day controls hint, until the player enters a building or closes it.
+  const [hintDismissed, setHintDismissed] = useState(false);
 
   // Tell the camera how much of the screen the HUD and the panel cover, so
   // the player and buildings are never hidden underneath them.
@@ -47,6 +50,7 @@ export default function App() {
   const handleEnter = (locationId) => {
     if (locationId !== state.location) dispatch({ type: 'TRAVEL', location: locationId });
     setOpenLocation(locationId);
+    setHintDismissed(true);
   };
 
   const closePanel = () => {
@@ -126,6 +130,10 @@ export default function App() {
           <StatBars stats={state.stats} />
         </section>
       </div>
+
+      {state.dayIndex === 0 && !hintDismissed && !openLocation && (
+        <ControlsHint onClose={() => setHintDismissed(true)} />
+      )}
 
       {openLocation && (
         <LocationPanel
