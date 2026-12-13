@@ -34,7 +34,7 @@ export function createInitialState() {
 }
 
 // Things decided once as a day begins.
-function startDay(state) {
+export function startDay(state) {
   let next = state;
   // Dating someone: a small Mental Health boost every spring morning.
   if (next.romance && CALENDAR[next.dayIndex]?.semester === 'spring') {

@@ -14,8 +14,9 @@ export function segmentFacing(a, b) {
   return dy < 0 ? 'up' : 'down';
 }
 
-// A walk along `route` (array of {x, y}) that ends by entering `location`.
-export function createAutoWalk(route, location) {
+// A walk along `route` (array of {x, y}). `target` says what happens at the
+// end: { kind: 'enter', location } or { kind: 'talk', npcId }.
+export function createAutoWalk(route, target) {
   const cum = [0];
   for (let i = 1; i < route.length; i++) {
     cum.push(cum[i - 1] + Math.hypot(route[i].x - route[i - 1].x, route[i].y - route[i - 1].y));
@@ -25,7 +26,7 @@ export function createAutoWalk(route, location) {
     route,
     cum,
     total,
-    location,
+    target,
     elapsed: 0,
     duration: Math.min((total / AUTO_WALK_SPEED) * 1000, MAX_WALK_MS),
   };

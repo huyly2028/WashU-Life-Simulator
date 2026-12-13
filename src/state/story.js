@@ -14,6 +14,8 @@ import {
   STANDING_START,
   STANDING_LOW_MAX,
   STANDING_HIGH_MIN,
+  BARK_LOW_MAX,
+  BARK_HIGH_MIN,
 } from '../data/rules.js';
 
 export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map((e) => [e.id, e]));
@@ -203,4 +205,47 @@ export function expressionAfter(encounter, choice, state) {
   if (delta > 0) return 'happy';
   if (delta < 0) return 'upset';
   return expressionBefore(encounter, state);
+}
+
+// ---- On the map --------------------------------------------------------------
+
+// Encounters whose NPC doesn't wait outside: they play when the player
+// enters the building (the building gets the "!" instead). Huy is never
+// outside on the day they ask for a room change.
+const STAYS_INSIDE = new Set(['huy-room-change']);
+export const npcWaitsOutside = (encounter) => Boolean(encounter.npc) && !STAYS_INSIDE.has(encounter.id);
+
+// Which NPCs can be around today at all (for the one or two who idle near
+// home): the core cast, your club's leader, and your big once you've joined.
+export function npcsAround(state) {
+  return Object.entries(NPCS)
+    .filter(([id, npc]) => {
+      if (id === 'roommate' && state.flags.huyMovedOut) return false;
+      if (npc.club) return state.club?.id === npc.club;
+      if (npc.greek) return Boolean(state.greek?.member) && state.greek.track === npc.greek;
+      return true;
+    })
+    .map(([id]) => id);
+}
+
+// Bark tier: by relationship (low <= -4, neutral -3..3, high >= 4), 'dating'
+// for your partner; leaders and bigs by standing (low <= 3, high >= 7).
+export function barkTier(state, npcId) {
+  const npc = NPCS[npcId];
+  if (state.romance === npcId && npc.barks.dating) return 'dating';
+  const org = orgOf(npcId);
+  if (org) {
+    const value = standingIn(state, org) ?? STANDING_START;
+    return value <= STANDING_LOW_MAX ? 'low' : value >= STANDING_HIGH_MIN ? 'high' : 'neutral';
+  }
+  const rel = state.relationships[npcId] ?? 0;
+  return rel <= BARK_LOW_MAX ? 'low' : rel >= BARK_HIGH_MIN ? 'high' : 'neutral';
+}
+
+// A random line from the NPC's current tier, avoiding `last` (the line they
+// said last time) when there's another to pick. `random` is 0..1, passed in.
+export function pickBark(state, npcId, last, random) {
+  const lines = NPCS[npcId].barks[barkTier(state, npcId)] ?? [];
+  const options = lines.length > 1 ? lines.filter((l) => l !== last) : lines;
+  return options[Math.floor(random * options.length)] ?? '…';
 }

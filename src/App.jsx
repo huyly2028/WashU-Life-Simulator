@@ -1,8 +1,21 @@
-import { useEffect, useReducer, useState } from 'react';
-import { gameReducer, createInitialState } from './state/gameReducer.js';
+import { useEffect, useReducer, useRef, useState } from 'react';
+import { gameReducer } from './state/gameReducer.js';
+import { createStartState } from './state/debugStart.js';
 import { currentDay, isBuildingInteractive, isDayOver, locationActions, sleepOutcome } from './state/selectors.js';
 import { BUILDINGS } from './data/mapLayout.js';
-import { ENCOUNTER_BY_ID, encountersAt, expressionAfter, expressionBefore, nextMorningEncounter } from './state/story.js';
+import {
+  ENCOUNTER_BY_ID,
+  encountersAt,
+  expressionAfter,
+  expressionBefore,
+  nextMorningEncounter,
+  npcsAround,
+  npcWaitsOutside,
+  pickBark,
+  waitingEncounters,
+} from './state/story.js';
+import { NPCS } from './data/npcs.js';
+import { placeNpcs } from './game/npcPlacement.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
 import ClockHUD from './components/ClockHUD.jsx';
@@ -19,9 +32,10 @@ const NARROW = '(max-width: 720px)';
 const HUD_MARGIN = 12; // var(--space-3)
 
 export default function App() {
-  // The whole game lives in one reducer. createInitialState is passed as
-  // the lazy initializer so it only runs once.
-  const [state, dispatch] = useReducer(gameReducer, undefined, createInitialState);
+  // The whole game lives in one reducer. The lazy initializer runs once; it's
+  // a normal new year unless the URL asks to start partway through (testing
+  // shortcut, see state/debugStart.js).
+  const [state, dispatch] = useReducer(gameReducer, undefined, () => createStartState());
 
   // Transient UI (not game state, never saved): which location panel is
   // open, and whether the player asked to end the day early.
@@ -29,9 +43,16 @@ export default function App() {
   const [endingEarly, setEndingEarly] = useState(false);
   // The first-day controls hint, until the player enters a building or closes it.
   const [hintDismissed, setHintDismissed] = useState(false);
-  // The encounter on screen: { id, enter }. `enter` is the building to go
-  // on into once it's done (null for start-of-day encounters).
+  // The encounter on screen: { id, enter, npc }. `enter` is the building to
+  // go on into once it's done (null for start-of-day encounters and talks).
   const [dialogue, setDialogue] = useState(null);
+  // NPCs who've had their talk today stay where they were to chat (barks).
+  const [chatted, setChatted] = useState({ dayIndex: -1, people: [] });
+  // One or two NPCs idling near home today, picked at random each morning.
+  const [idle, setIdle] = useState({ dayIndex: -1, ids: [] });
+  // The latest bark, and each NPC's last line so they don't repeat it.
+  const [bark, setBark] = useState(null);
+  const lastBarks = useRef({});
 
   // Tell the camera how much of the screen the HUD and the panel cover, so
   // the player and buildings are never hidden underneath them.
@@ -57,12 +78,76 @@ export default function App() {
     if (morning) setDialogue({ id: morning.id, enter: null });
   }, [morning]);
 
+  // ---- NPCs on the map ----------------------------------------------------
+  const waiting = day ? waitingEncounters(state) : [];
+
+  // Each morning, pick one or two NPCs to idle near home (not saved; purely
+  // for life on the map). Random, so it happens here, not in the reducer.
+  useEffect(() => {
+    const busy = new Set(waitingEncounters(state).map((e) => e.npc));
+    const pool = npcsAround(state).filter((id) => !busy.has(id));
+    const count = Math.min(pool.length, 1 + Math.floor(Math.random() * 2));
+    const ids = [];
+    while (ids.length < count) {
+      const id = pool[Math.floor(Math.random() * pool.length)];
+      if (!ids.includes(id)) ids.push(id);
+    }
+    setIdle({ dayIndex: state.dayIndex, ids });
+    // Only when the day changes.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [state.dayIndex]);
+
+  const around = new Set(npcsAround(state));
+  const npcsOnMap = day
+    ? placeNpcs([
+        // Someone with an encounter waits beside that building's door with a "!".
+        ...waiting.filter(npcWaitsOutside).map((e) => ({ npcId: e.npc, location: e.location, waiting: true })),
+        // After their talk they stay there for the day.
+        ...(chatted.dayIndex === state.dayIndex ? chatted.people : []).map((c) => ({ ...c, waiting: false })),
+        // And one or two others hang around home.
+        ...(idle.dayIndex === state.dayIndex ? idle.ids : [])
+          .filter((id) => around.has(id))
+          .map((id) => ({ npcId: id, location: NPCS[id].home, waiting: false })),
+      ])
+    : [];
+  // Buildings with something waiting inside and nobody outside get the "!".
+  const markedLocations = [...new Set(waiting.filter((e) => !npcWaitsOutside(e)).map((e) => e.location))];
+
+  // Start an encounter. An NPC whose talk it is stays put for the rest of
+  // the day.
+  const openEncounter = (encounter, enter) => {
+    setDialogue({ id: encounter.id, enter, npc: encounter.npc });
+    if (encounter.npc && encounter.location) {
+      setChatted((c) => ({
+        dayIndex: state.dayIndex,
+        people: [
+          ...(c.dayIndex === state.dayIndex ? c.people.filter((p) => p.npcId !== encounter.npc) : []),
+          { npcId: encounter.npc, location: encounter.location },
+        ],
+      }));
+    }
+  };
+
+  // Talking to an NPC: their waiting encounter if they have one ("!"),
+  // otherwise a one-line bark (no modal, no state change).
+  const handleTalk = (npcId) => {
+    setHintDismissed(true);
+    const encounter = waiting.find((e) => e.npc === npcId && npcWaitsOutside(e));
+    if (encounter) {
+      openEncounter(encounter, null);
+      return;
+    }
+    const text = pickBark(state, npcId, lastBarks.current[npcId], Math.random());
+    lastBarks.current[npcId] = text;
+    setBark({ npcId, text, key: Date.now() });
+  };
+
   // Go on into a building: anything waiting there plays first (one at a
-  // time), then the location panel opens.
+  // time, including an NPC still waiting outside), then the panel opens.
   const goInto = (locationId) => {
-    const waiting = encountersAt(state, locationId);
-    if (waiting.length) {
-      setDialogue({ id: waiting[0].id, enter: locationId });
+    const here = encountersAt(state, locationId);
+    if (here.length) {
+      openEncounter(here[0], locationId);
       return;
     }
     if (interactiveIds.includes(BUILDINGS.find((b) => b.location === locationId)?.id)) setOpenLocation(locationId);
@@ -141,8 +226,13 @@ export default function App() {
         interactiveIds={interactiveIds}
         controlsEnabled={!openLocation && !dialogue && !dayOver && !endingEarly && day !== null}
         insets={insets}
+        npcs={npcsOnMap}
+        markedLocations={markedLocations}
+        bark={bark}
+        facingNpc={dialogue?.npc ?? null}
         onWalkStart={() => setOpenLocation(null)}
         onEnter={handleEnter}
+        onTalk={handleTalk}
       />
 
       {/* HUD floats over the map; pointer events pass through the gaps. */}

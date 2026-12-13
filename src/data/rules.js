@@ -33,3 +33,7 @@ export const STANDING_MAX = 10;
 export const STANDING_START = 5;
 export const STANDING_LOW_MAX = 3;
 export const STANDING_HIGH_MIN = 7;
+
+// Bark tiers by relationship: low <= -4, neutral -3..3, high >= 4.
+export const BARK_LOW_MAX = -4;
+export const BARK_HIGH_MIN = 4;

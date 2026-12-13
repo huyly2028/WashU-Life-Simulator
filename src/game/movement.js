@@ -61,3 +61,25 @@ export function nearestDoor(p, buildings) {
   }
   return best;
 }
+
+// How close (map px, feet to feet) the player must be to talk to an NPC.
+export const TALK_RANGE = 16;
+
+/**
+ * What E would act on right now: the nearest door within DOOR_RANGE or
+ * NPC within TALK_RANGE, whichever is closer. Returns
+ * { kind: 'door', building } or { kind: 'npc', npc }, or null.
+ */
+export function nearestTarget(p, buildings, npcs) {
+  let best = null;
+  let bestDist = Infinity;
+  for (const b of buildings) {
+    const d = Math.hypot(b.door.x - p.x, b.door.y - p.y);
+    if (d <= DOOR_RANGE && d < bestDist) [best, bestDist] = [{ kind: 'door', building: b }, d];
+  }
+  for (const n of npcs) {
+    const d = Math.hypot(n.x - p.x, n.y - p.y);
+    if (d <= TALK_RANGE && d < bestDist) [best, bestDist] = [{ kind: 'npc', npc: n }, d];
+  }
+  return best;
+}

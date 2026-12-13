@@ -180,3 +180,122 @@
     transform: translate(-50%, calc(-100% + var(--s) * 2));
   }
 }
+
+/* ---- Named NPCs ------------------------------------------------------ */
+.npc {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background-color: transparent;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+  --outline: var(--cream-50);
+}
+.npc:hover,
+.npc:focus-visible,
+.npc.is-near {
+  filter: drop-shadow(var(--s) 0 0 var(--outline)) drop-shadow(calc(var(--s) * -1) 0 0 var(--outline))
+    drop-shadow(0 var(--s) 0 var(--outline)) drop-shadow(0 calc(var(--s) * -1) 0 var(--outline));
+}
+.npc:focus-visible {
+  outline: none;
+  --outline: var(--gold-300);
+}
+
+/* "!" bubble over an NPC with an encounter waiting (and over a building
+   when something waits inside with no one outside). */
+.npc__alert,
+.map-alert {
+  position: absolute;
+  left: 50%;
+  bottom: 100%;
+  display: grid;
+  place-items: center;
+  width: calc(var(--s) * 8);
+  height: calc(var(--s) * 9);
+  margin-left: calc(var(--s) * -4);
+  margin-bottom: calc(var(--s) * 2);
+  background: var(--gold-300);
+  color: var(--ink-900);
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1;
+  box-shadow:
+    0 0 0 var(--s) var(--ink-900),
+    inset 0 calc(var(--s) * -1) 0 var(--gold-500);
+  pointer-events: none;
+  animation: alert-bounce 900ms var(--ease-out) infinite;
+}
+.map-alert {
+  z-index: 4999;
+  bottom: auto;
+  transform: translateY(-100%);
+}
+@keyframes alert-bounce {
+  0%,
+  100% {
+    translate: 0 0;
+  }
+  40% {
+    translate: 0 calc(var(--s) * -3);
+  }
+}
+
+/* Bark: a short speech bubble over the NPC's head. */
+.npc__bark {
+  position: absolute;
+  left: 50%;
+  bottom: calc(100% + var(--s) * 4);
+  z-index: 1;
+  width: max-content;
+  max-width: 220px;
+  padding: calc(var(--s) * 2) calc(var(--s) * 4);
+  transform: translateX(-50%);
+  background: var(--cream-50);
+  color: var(--ink-900);
+  font-family: var(--font-body);
+  font-size: var(--text-md);
+  line-height: 1.1;
+  text-align: center;
+  box-shadow:
+    0 0 0 var(--s) var(--ink-900),
+    0 calc(var(--s) * 2) 0 rgba(42, 28, 30, 0.35);
+  pointer-events: none;
+  animation: bark-life 3200ms var(--ease-out) both;
+}
+.npc__bark::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: calc(var(--s) * 4);
+  height: calc(var(--s) * 3);
+  margin-left: calc(var(--s) * -2);
+  background: var(--ink-900);
+  clip-path: polygon(0 0, 100% 0, 50% 100%);
+}
+@keyframes bark-life {
+  0% {
+    opacity: 0;
+    translate: 0 calc(var(--s) * 2);
+  }
+  8%,
+  88% {
+    opacity: 1;
+    translate: 0 0;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .npc__alert,
+  .map-alert {
+    animation: none;
+  }
+}

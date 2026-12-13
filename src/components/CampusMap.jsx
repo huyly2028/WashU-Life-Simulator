@@ -1,14 +1,16 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BUILDINGS, FILLER_BUILDINGS, SCENERY, MAP_WIDTH, MAP_HEIGHT } from '../data/mapLayout.js';
 import { asset } from '../assets.js';
+import { NPCS } from '../data/npcs.js';
 import { centeredOn, clampCamera, easeToward } from '../game/camera.js';
 import { createAutoWalk, sampleAutoWalk } from '../game/autoWalk.js';
 import {
   directionFromKeys,
   facingFor,
   moveWithCollision,
-  nearestDoor,
+  nearestTarget,
   DOOR_RANGE,
+  TALK_RANGE,
   RUN_MULTIPLIER,
   WALK_SPEED,
 } from '../game/movement.js';
@@ -18,6 +20,7 @@ import { routeFrom } from '../game/route.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
 import PlayerToken, { FRAME_H, paintPlayer } from './PlayerToken.jsx';
+import NpcToken, { npcFacing } from './NpcToken.jsx';
 import '../styles/CampusMap.css';
 
 // Whole-number map scale: 2x normally, 3x on very wide screens. Never fractional.
@@ -40,6 +43,10 @@ const focusOf = (p) => ({ x: p.x, y: p.y - FRAME_H / 2 });
 
 const WALK_CYCLE = [0, 1, 0, 2]; // sheet columns: stand, walk A, stand, B
 const FRAME_MS = 125; // 8 fps
+
+// NPCs looking around: mostly toward the camera.
+const IDLE_FACINGS = ['down', 'down', 'left', 'right'];
+const BARK_MS = 3200; // how long a speech bubble stays up
 
 // A press that moves farther than this (screen px) is a drag, not a click.
 const DRAG_THRESHOLD = 5;
@@ -99,10 +106,18 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  *   controlsEnabled  false while a panel, modal, menu or card is open: the
  *                    keyboard does nothing on the map and the door prompt hides
  *   insets           screen px covered by UI on each side (see game/camera.js)
+ *   npcs             NPCs standing on the map: [{ npcId, location, x, y,
+ *                    side, waiting }] (game/npcPlacement.js)
+ *   markedLocations  location ids whose building shows a "!" (something
+ *                    waits inside with no one standing outside)
+ *   bark             { npcId, text, key }: a line to show over that NPC
+ *   facingNpc        npc id to turn toward the player (their dialogue is open)
  *   onWalkStart      called when the player sets off for another building
  *   onEnter          called with a location id when the player enters a
  *                    building (E/Enter/Space at its door, a click on the
  *                    building they're standing at, or the end of an auto-walk)
+ *   onTalk           called with an npc id when the player talks to an NPC
+ *                    (E/Enter/Space beside them, or a click/tap on them)
  */
 export default function CampusMap({
   location,
@@ -110,8 +125,13 @@ export default function CampusMap({
   interactiveIds,
   controlsEnabled = true,
   insets,
+  npcs = [],
+  markedLocations = [],
+  bark = null,
+  facingNpc = null,
   onWalkStart,
   onEnter,
+  onTalk,
 }) {
   const scale = useMapScale();
   const reducedMotion = usePrefersReducedMotion();
@@ -144,11 +164,13 @@ export default function CampusMap({
   const snapCamRef = useRef(true); // jump (don't ease) on the next frame
   const heldRef = useRef(new Set()); // movement keys held down ('up', 'left', ...)
   const runRef = useRef(false); // Shift held
-  const nearRef = useRef(null); // building whose door the player is at, or null
+  const nearRef = useRef(null); // what E would act on: { kind: 'door' | 'npc', ... } or null
+  const npcElsRef = useRef(new Map()); // npc id -> their button element
+  const npcFaceRef = useRef({}); // npc id -> { dir, next }: idle facing and when to turn next
 
-  // The door prompt ("E Enter Olin Library") re-renders only when the
-  // nearest door changes, not every frame.
-  const [nearId, setNearId] = useState(null);
+  // The prompt ("E Enter Olin Library" / "E Talk to Poppy") re-renders only
+  // when the nearest door or NPC changes, not every frame.
+  const [nearKey, setNearKey] = useState(null);
 
   // Latest props and sizes for the loop and stable handlers.
   const latest = useRef();
@@ -156,8 +178,11 @@ export default function CampusMap({
     location,
     controlsEnabled,
     interactive: BUILDINGS.filter((b) => interactiveIds.includes(b.id)),
+    npcs,
+    facingNpc,
     onWalkStart,
     onEnter,
+    onTalk,
     reducedMotion,
     view: { scale, w: size.w, h: size.h, worldW, worldH, insets },
   };
@@ -209,7 +234,8 @@ export default function CampusMap({
         if (at.done) {
           autoRef.current = null;
           p.anim = 0;
-          L.onEnter?.(walk.location);
+          if (walk.target.kind === 'talk') L.onTalk?.(walk.target.npcId);
+          else L.onEnter?.(walk.target.location);
         }
       } else {
         const dir = directionFromKeys(heldRef.current);
@@ -229,13 +255,34 @@ export default function CampusMap({
         }
       }
 
-      // Which door (if any) the player is standing at. Locked buildings
-      // (the Chapter House before joining) aren't in L.interactive, so they
-      // never get a prompt.
-      const near = autoRef.current || !L.controlsEnabled ? null : nearestDoor(p, L.interactive);
-      if (near !== nearRef.current) {
-        nearRef.current = near;
-        setNearId(near?.id ?? null);
+      // What the player is standing at: a door or an NPC, the nearer wins.
+      // Locked buildings (the Chapter House before joining) aren't in
+      // L.interactive, so they never get a prompt.
+      const near = autoRef.current || !L.controlsEnabled ? null : nearestTarget(p, L.interactive, L.npcs);
+      nearRef.current = near;
+      const key = near && (near.kind === 'door' ? `door:${near.building.id}` : `npc:${near.npc.npcId}`);
+      setNearKey(key); // React skips the re-render when it's unchanged
+
+      // NPCs face the player while their prompt shows (or their dialogue is
+      // open); otherwise they look around now and then.
+      for (const n of L.npcs) {
+        const el = npcElsRef.current.get(n.npcId);
+        if (!el) continue;
+        const face = (npcFaceRef.current[n.npcId] ??= { dir: 'down', next: now + 2000 + Math.random() * 4000 });
+        let dir;
+        if (key === `npc:${n.npcId}` || L.facingNpc === n.npcId) {
+          const dx = p.x - n.x;
+          const dy = p.y - n.y;
+          dir = Math.abs(dx) > Math.abs(dy) ? (dx > 0 ? 'right' : 'left') : dy > 0 ? 'down' : 'up';
+        } else {
+          if (!L.reducedMotion && now > face.next) {
+            face.dir = IDLE_FACINGS[Math.floor(Math.random() * IDLE_FACINGS.length)];
+            face.next = now + 3000 + Math.random() * 3000;
+          }
+          dir = face.dir;
+        }
+        const bp = npcFacing(dir, L.view.scale);
+        if (el.style.backgroundPosition !== bp) el.style.backgroundPosition = bp;
       }
 
       // 2. Move the camera: centered on the player (or on whatever the
@@ -282,11 +329,13 @@ export default function CampusMap({
       // During play the arrows and Space mustn't scroll the page. (Space on
       // a focused button still presses it.)
       if (e.key.startsWith('Arrow') || (e.key === ' ' && !isNativeControl(e.target))) e.preventDefault();
-      if (isEnterKey(e) && nearRef.current && !autoRef.current && !e.repeat) {
+      const near = nearRef.current;
+      if (isEnterKey(e) && near && !autoRef.current && !e.repeat) {
         // Enter/Space on a focused button should press that button instead.
         if (e.code === 'KeyE' || !isNativeControl(e.target)) {
           e.preventDefault();
-          latest.current.onEnter?.(nearRef.current.location);
+          if (near.kind === 'npc') latest.current.onTalk?.(near.npc.npcId);
+          else latest.current.onEnter?.(near.building.location);
           return;
         }
       }
@@ -296,7 +345,7 @@ export default function CampusMap({
       // Walking off drops focus from a building button (it gets focus back
       // when its panel closes), so Enter at the next door enters that door
       // instead of pressing the old building's button.
-      if (document.activeElement?.matches('.building')) document.activeElement.blur();
+      if (document.activeElement?.matches('.building, .npc')) document.activeElement.blur();
     };
     const onKeyUp = (e) => {
       runRef.current = e.shiftKey;
@@ -341,33 +390,61 @@ export default function CampusMap({
     }
   }, []);
 
-  // Clicking a building: enter it if we're there, otherwise walk to it.
-  const handleActivate = useCallback((locationId) => {
+  // Walk a route, then enter or talk (see createAutoWalk's target).
+  const walkTo = useCallback((route, target) => {
     const L = latest.current;
-    if (autoRef.current) return;
-    // Standing at its door already: go straight in.
-    const door = doorOf(locationId);
-    const p = playerRef.current;
-    if (Math.hypot(door.x - p.x, door.y - p.y) <= DOOR_RANGE) {
-      L.onEnter?.(locationId);
-      return;
-    }
     L.onWalkStart?.();
     setHover((h) => ({ ...h, pointer: null })); // the map is about to move under the cursor
     freeCamRef.current = false;
     lookRef.current = null;
-    const route = routeFrom(playerRef.current, locationId);
+    const walk = createAutoWalk(route, target);
     if (L.reducedMotion || route.length < 2) {
-      // Reduced motion: no walk, just appear at the door (the walk's end).
-      const jump = createAutoWalk(route, locationId);
-      jump.elapsed = jump.duration;
-      const at = sampleAutoWalk(jump);
+      // Reduced motion: no walk, just appear at the end of it.
+      walk.elapsed = walk.duration;
+      const at = sampleAutoWalk(walk);
       Object.assign(playerRef.current, { x: at.x, y: at.y, frame: 0 }, at.dir && { dir: at.dir });
-      L.onEnter?.(locationId);
+      if (target.kind === 'talk') L.onTalk?.(target.npcId);
+      else L.onEnter?.(target.location);
       return;
     }
-    autoRef.current = createAutoWalk(route, locationId);
+    autoRef.current = walk;
   }, []);
+
+  // Clicking a building: enter it if we're there, otherwise walk to it.
+  const handleActivate = useCallback(
+    (locationId) => {
+      if (autoRef.current) return;
+      // Standing at its door already: go straight in.
+      const door = doorOf(locationId);
+      const p = playerRef.current;
+      if (Math.hypot(door.x - p.x, door.y - p.y) <= DOOR_RANGE) {
+        latest.current.onEnter?.(locationId);
+        return;
+      }
+      walkTo(routeFrom(p, locationId), { kind: 'enter', location: locationId });
+    },
+    [walkTo],
+  );
+
+  // Clicking an NPC: talk if we're beside them, otherwise walk to their
+  // building's door along the paths, then a few steps past them.
+  const handleActivateNpc = useCallback(
+    (npcId) => {
+      if (autoRef.current) return;
+      const n = latest.current.npcs.find((x) => x.npcId === npcId);
+      if (!n) return;
+      const p = playerRef.current;
+      if (Math.hypot(n.x - p.x, n.y - p.y) <= TALK_RANGE) {
+        latest.current.onTalk?.(npcId);
+        return;
+      }
+      // Stop on their far side from the door, so the talk prompt (not the
+      // door's) is the nearer one afterwards.
+      const route = [...routeFrom(p, n.location), { x: n.x + n.side * 12, y: n.y }];
+      walkTo(route, { kind: 'talk', npcId });
+    },
+    [walkTo],
+  );
 
   // Clicking anywhere during a walk skips to the end. The click that
   // skipped is swallowed so it doesn't also land on whatever was under the
@@ -480,18 +557,33 @@ export default function CampusMap({
     [scale, interactiveIds.join(','), handleActivate, handleHover],
   );
 
-  // Highlight the building whose door the player is at, with the same
-  // outline as hover. (A class toggled on the button, so the memoized
-  // building layer doesn't rebuild.)
+  // What the prompt points at, from nearKey ("door:olin" / "npc:poppy").
+  const [nearKind, nearId] = nearKey ? nearKey.split(':') : [null, null];
+  const nearBuilding = nearKind === 'door' ? BUILDINGS.find((b) => b.id === nearId) : null;
+  const nearNpc = nearKind === 'npc' ? npcs.find((n) => n.npcId === nearId) : null;
+
+  // Highlight what the player is standing at, with the same outline as
+  // hover. (A class toggled on the element, so the memoized building layer
+  // doesn't rebuild.)
   useEffect(() => {
-    if (!nearId) return;
-    const loc = BUILDINGS.find((b) => b.id === nearId).location;
-    const el = worldRef.current.querySelector(`.building[data-location="${loc}"]`);
+    if (!nearKey) return;
+    const selector =
+      nearKind === 'door'
+        ? `.building[data-location="${BUILDINGS.find((b) => b.id === nearId).location}"]`
+        : `.npc[data-npc="${nearId}"]`;
+    const el = worldRef.current.querySelector(selector);
     el?.classList.add('is-near');
     return () => el?.classList.remove('is-near');
-  }, [nearId, staticLayer]);
+  }, [nearKey, nearKind, nearId, staticLayer, npcs]);
 
-  const nearBuilding = nearId && BUILDINGS.find((b) => b.id === nearId);
+  // A bark shows for a few seconds.
+  const [shownBark, setShownBark] = useState(null);
+  useEffect(() => {
+    if (!bark) return;
+    setShownBark(bark);
+    const t = setTimeout(() => setShownBark((b) => (b === bark ? null : b)), BARK_MS);
+    return () => clearTimeout(t);
+  }, [bark]);
 
   const cam = camRef.current;
   return (
@@ -517,6 +609,32 @@ export default function CampusMap({
       >
         <GroundCanvas scale={scale} />
         {staticLayer}
+        {npcs.map((n) => (
+          <NpcToken
+            key={n.npcId}
+            npcId={n.npcId}
+            x={n.x}
+            y={n.y}
+            waiting={n.waiting}
+            bark={shownBark?.npcId === n.npcId ? shownBark : null}
+            scale={scale}
+            onActivate={handleActivateNpc}
+            ref={(el) => (el ? npcElsRef.current.set(n.npcId, el) : npcElsRef.current.delete(n.npcId))}
+          />
+        ))}
+        {markedLocations.map((loc) => {
+          const b = BUILDINGS.find((x) => x.location === loc);
+          return (
+            <span
+              key={loc}
+              className="map-alert"
+              aria-hidden="true"
+              style={{ left: (b.x + b.w / 2) * scale, top: (b.bottom - b.h + 6) * scale }}
+            >
+              !
+            </span>
+          );
+        })}
         <PlayerToken player={playerRef.current} scale={scale} ref={playerElRef} />
         {nearBuilding && (
           // Also a button, so touch players can tap it to go in.
@@ -531,6 +649,18 @@ export default function CampusMap({
             onClick={() => latest.current.onEnter?.(nearBuilding.location)}
           >
             <kbd className="door-prompt__key">E</kbd> Enter {nearBuilding.name}
+          </button>
+        )}
+        {/* Hidden while that NPC's speech bubble is up, which sits in the same spot. */}
+        {nearNpc && shownBark?.npcId !== nearNpc.npcId && (
+          <button
+            type="button"
+            className="door-prompt"
+            tabIndex={-1}
+            style={{ left: nearNpc.x * scale, top: (nearNpc.y - FRAME_H - 4) * scale }}
+            onClick={() => latest.current.onTalk?.(nearNpc.npcId)}
+          >
+            <kbd className="door-prompt__key">E</kbd> Talk to {NPCS[nearNpc.npcId].name}
           </button>
         )}
         {labelBuilding && labelBuilding !== nearBuilding && (

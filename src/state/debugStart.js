@@ -1,0 +1,53 @@
+// Testing shortcut: start partway through the year from the page URL, so a
+// story moment can be reached without playing up to it. Ignored without
+// parameters, and Restart always starts a normal new year.
+//
+//   ?day=valentines              jump to a calendar day id
+//   &rel=luke:8,poppy:7          relationship scores
+//   &mental=30                   any stat: smarts, energy, mental, physical
+//   &club=premed:7               club id and standing
+//   &greek=frat:5                rush track and impression (frat, sorority, none)
+//   &greek=frat:member           ...or already a member of that chapter
+//   &romance=poppy               dating someone
+//   &flags=huyMovedOut,raRec     story flags
+//
+// Example: ?day=bid-day&greek=sorority:4
+
+import { CALENDAR } from '../data/calendar.js';
+import { createInitialState, startDay } from './gameReducer.js';
+import { STANDING_START } from '../data/rules.js';
+
+export function createStartState(search = typeof window === 'undefined' ? '' : window.location.search) {
+  const params = new URLSearchParams(search);
+  const fresh = createInitialState();
+  if (![...params.keys()].length) return fresh;
+
+  let s = { ...fresh, relationships: { ...fresh.relationships }, stats: { ...fresh.stats } };
+  const list = (key) => (params.get(key) ?? '').split(',').filter(Boolean);
+
+  const dayIndex = CALENDAR.findIndex((d) => d.id === params.get('day'));
+  if (dayIndex >= 0) s.dayIndex = dayIndex;
+
+  for (const pair of list('rel')) {
+    const [npc, value] = pair.split(':');
+    s.relationships[npc] = Number(value);
+  }
+  for (const stat of Object.keys(s.stats)) {
+    if (params.has(stat)) s.stats[stat] = Number(params.get(stat));
+  }
+  if (params.get('club')) {
+    const [id, standing] = params.get('club').split(':');
+    s.club = { id, standing: standing ? Number(standing) : STANDING_START };
+  }
+  if (params.get('greek') && s.greek) {
+    const [track, value] = params.get('greek').split(':');
+    s.greek = value === 'member'
+      ? { ...s.greek, track, member: true, standing: STANDING_START }
+      : { ...s.greek, track, impression: Number(value ?? 0) };
+  }
+  if (params.get('romance')) s.romance = params.get('romance');
+  for (const flag of list('flags')) s.flags = { ...s.flags, [flag]: true };
+
+  // Recompute the morning for the day we landed on.
+  return startDay(s);
+}
