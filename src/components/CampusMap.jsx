@@ -4,8 +4,16 @@ import { findRoute } from '../data/mapPaths.js';
 import { asset } from '../assets.js';
 import { centeredOn, clampCamera, easeToward } from '../game/camera.js';
 import { createAutoWalk, sampleAutoWalk } from '../game/autoWalk.js';
-import { directionFromKeys, facingFor, moveWithCollision, RUN_MULTIPLIER, WALK_SPEED } from '../game/movement.js';
-import { moveDirectionOf } from '../game/controls.js';
+import {
+  directionFromKeys,
+  facingFor,
+  moveWithCollision,
+  nearestDoor,
+  DOOR_RANGE,
+  RUN_MULTIPLIER,
+  WALK_SPEED,
+} from '../game/movement.js';
+import { isEnterKey, isNativeControl, moveDirectionOf } from '../game/controls.js';
 import { canMove } from '../game/collision.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
@@ -90,9 +98,11 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  *   interactiveIds   building ids that are clickable right now
  *   insets           screen px covered by UI on each side (see game/camera.js)
  *   onWalkStart      called when the player sets off for another building
- *   onArrive         called with a location id when the player enters a building
+ *   onEnter          called with a location id when the player enters a
+ *                    building (E/Enter/Space at its door, a click on the
+ *                    building they're standing at, or the end of an auto-walk)
  */
-export default function CampusMap({ location, spawnKey, interactiveIds, insets, onWalkStart, onArrive }) {
+export default function CampusMap({ location, spawnKey, interactiveIds, insets, onWalkStart, onEnter }) {
   const scale = useMapScale();
   const reducedMotion = usePrefersReducedMotion();
   const viewportRef = useRef(null);
@@ -124,13 +134,19 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
   const snapCamRef = useRef(true); // jump (don't ease) on the next frame
   const heldRef = useRef(new Set()); // movement keys held down ('up', 'left', ...)
   const runRef = useRef(false); // Shift held
+  const nearRef = useRef(null); // building whose door the player is at, or null
+
+  // The door prompt ("E Enter Olin Library") re-renders only when the
+  // nearest door changes, not every frame.
+  const [nearId, setNearId] = useState(null);
 
   // Latest props and sizes for the loop and stable handlers.
   const latest = useRef();
   latest.current = {
     location,
+    interactive: BUILDINGS.filter((b) => interactiveIds.includes(b.id)),
     onWalkStart,
-    onArrive,
+    onEnter,
     reducedMotion,
     view: { scale, w: size.w, h: size.h, worldW, worldH, insets },
   };
@@ -180,7 +196,7 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
         if (at.done) {
           autoRef.current = null;
           p.anim = 0;
-          L.onArrive?.(walk.location);
+          L.onEnter?.(walk.location);
         }
       } else {
         const dir = directionFromKeys(heldRef.current);
@@ -198,6 +214,15 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
           p.anim = 0;
           p.frame = 0; // stand frame, still facing the last direction
         }
+      }
+
+      // Which door (if any) the player is standing at. Locked buildings
+      // (the Chapter House before joining) aren't in L.interactive, so they
+      // never get a prompt.
+      const near = autoRef.current ? null : nearestDoor(p, L.interactive);
+      if (near !== nearRef.current) {
+        nearRef.current = near;
+        setNearId(near?.id ?? null);
       }
 
       // 2. Move the camera: centered on the player (or on whatever the
@@ -239,9 +264,21 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
     const held = heldRef.current;
     const onKeyDown = (e) => {
       runRef.current = e.shiftKey;
+      if (isEnterKey(e) && nearRef.current && !autoRef.current && !e.repeat) {
+        // Enter/Space on a focused button should press that button instead.
+        if (e.code === 'KeyE' || !isNativeControl(e.target)) {
+          e.preventDefault();
+          latest.current.onEnter?.(nearRef.current.location);
+          return;
+        }
+      }
       const dir = moveDirectionOf(e);
       if (!dir || e.metaKey || e.ctrlKey || e.altKey) return;
       held.add(dir);
+      // Walking off drops focus from a building button (it gets focus back
+      // when its panel closes), so Enter at the next door enters that door
+      // instead of pressing the old building's button.
+      if (document.activeElement?.matches('.building')) document.activeElement.blur();
     };
     const onKeyUp = (e) => {
       runRef.current = e.shiftKey;
@@ -284,8 +321,11 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
   const handleActivate = useCallback((locationId) => {
     const L = latest.current;
     if (autoRef.current) return;
-    if (locationId === L.location) {
-      L.onArrive?.(locationId);
+    // Standing at its door already: go straight in.
+    const door = doorOf(locationId);
+    const p = playerRef.current;
+    if (Math.hypot(door.x - p.x, door.y - p.y) <= DOOR_RANGE) {
+      L.onEnter?.(locationId);
       return;
     }
     L.onWalkStart?.();
@@ -296,7 +336,7 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
     if (L.reducedMotion || route.length < 2) {
       const at = sampleAutoWalk(createAutoWalk(route, locationId));
       Object.assign(playerRef.current, { x: at.x, y: at.y, frame: 0 }, at.dir && { dir: at.dir });
-      L.onArrive?.(locationId);
+      L.onEnter?.(locationId);
       return;
     }
     autoRef.current = createAutoWalk(route, locationId);
@@ -413,6 +453,19 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
     [scale, interactiveIds.join(','), handleActivate, handleHover],
   );
 
+  // Highlight the building whose door the player is at, with the same
+  // outline as hover. (A class toggled on the button, so the memoized
+  // building layer doesn't rebuild.)
+  useEffect(() => {
+    if (!nearId) return;
+    const loc = BUILDINGS.find((b) => b.id === nearId).location;
+    const el = worldRef.current.querySelector(`.building[data-location="${loc}"]`);
+    el?.classList.add('is-near');
+    return () => el?.classList.remove('is-near');
+  }, [nearId, staticLayer]);
+
+  const nearBuilding = nearId && BUILDINGS.find((b) => b.id === nearId);
+
   const cam = camRef.current;
   return (
     <div
@@ -438,7 +491,19 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
         <GroundCanvas scale={scale} />
         {staticLayer}
         <PlayerToken player={playerRef.current} scale={scale} ref={playerElRef} />
-        {labelBuilding && (
+        {nearBuilding && (
+          // Also a button, so touch players can tap it to go in.
+          <button
+            type="button"
+            className="door-prompt"
+            tabIndex={-1}
+            style={{ left: nearBuilding.door.x * scale, top: (nearBuilding.door.y - 28) * scale }}
+            onClick={() => latest.current.onEnter?.(nearBuilding.location)}
+          >
+            <kbd className="door-prompt__key">E</kbd> Enter {nearBuilding.name}
+          </button>
+        )}
+        {labelBuilding && labelBuilding !== nearBuilding && (
           <div
             className="building-label"
             aria-hidden="true"

@@ -43,3 +43,21 @@ export function moveWithCollision(pos, dir, dist, canMove = () => true) {
   tryAxis('x', dir.x * dist);
   tryAxis('y', dir.y * dist);
 }
+
+// How close (map px, feet to door) the player must be to enter a building.
+export const DOOR_RANGE = 14;
+
+// The nearest building in `buildings` whose door is within DOOR_RANGE of
+// point p, or null.
+export function nearestDoor(p, buildings) {
+  let best = null;
+  let bestDist = DOOR_RANGE;
+  for (const b of buildings) {
+    const d = Math.hypot(b.door.x - p.x, b.door.y - p.y);
+    if (d <= bestDist) {
+      best = b;
+      bestDist = d;
+    }
+  }
+  return best;
+}

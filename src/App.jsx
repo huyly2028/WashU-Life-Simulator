@@ -41,7 +41,10 @@ export default function App() {
   const dayOver = day !== null && isDayOver(state);
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
-  const handleArrive = (locationId) => {
+  // Entering a building is the only time the player's location is written
+  // to game state; walking around between buildings is map-only.
+  // Phase 3: a waiting encounter plays here first, then the panel opens.
+  const handleEnter = (locationId) => {
     if (locationId !== state.location) dispatch({ type: 'TRAVEL', location: locationId });
     setOpenLocation(locationId);
   };
@@ -101,7 +104,7 @@ export default function App() {
         interactiveIds={interactiveIds}
         insets={insets}
         onWalkStart={() => setOpenLocation(null)}
-        onArrive={handleArrive}
+        onEnter={handleEnter}
       />
 
       {/* HUD floats over the map; pointer events pass through the gaps. */}
