@@ -1,5 +1,6 @@
 import { STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
 import { LOCATIONS } from '../data/locations.js';
+import { CALENDAR } from '../data/calendar.js';
 import { DAY_END_HOUR } from '../data/rules.js';
 
 // 'good' | 'warn' | 'low' — drives the stat bar color.
@@ -8,6 +9,9 @@ export function statLevel(value) {
   if (value < STAT_WARN_BELOW) return 'warn';
   return 'good';
 }
+
+// Today's calendar entry, or null once the year is over.
+export const currentDay = (state) => CALENDAR[state.dayIndex] ?? null;
 
 // Whether a map building can be hovered and clicked. Buildings with an
 // `interactiveWhen` condition (the Chapter House) are drawn from the start

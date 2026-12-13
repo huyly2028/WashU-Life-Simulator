@@ -1,5 +1,7 @@
 import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
 import { DAY_START_HOUR, ACTIONS_PER_DAY } from '../data/rules.js';
+import { LOCATIONS } from '../data/locations.js';
+import { actionBlocker } from './selectors.js';
 
 export const clampStat = (value) => Math.min(STAT_MAX, Math.max(STAT_MIN, value));
 
@@ -38,6 +40,20 @@ export function gameReducer(state, action) {
     // The player arrived at a building. Walking costs no game time.
     case 'TRAVEL':
       return { ...state, location: action.location };
+
+    // Take one of the actions offered where the player is standing. It uses
+    // one of the day's actions, advances the clock, and applies its effects.
+    // Invalid requests (wrong place, no time, none left) change nothing.
+    case 'DO_ACTION': {
+      const chosen = LOCATIONS[state.location]?.actions.find((a) => a.id === action.actionId);
+      if (!chosen || actionBlocker(state, chosen)) return state;
+      return {
+        ...state,
+        stats: applyEffects(state.stats, chosen.effects),
+        hour: state.hour + chosen.hours,
+        actionsLeft: state.actionsLeft - 1,
+      };
+    }
 
     case 'APPLY_EFFECTS':
       return { ...state, stats: applyEffects(state.stats, action.effects) };

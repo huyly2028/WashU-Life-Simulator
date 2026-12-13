@@ -1,11 +1,17 @@
 import { useEffect, useReducer, useState } from 'react';
 import { gameReducer, createInitialState } from './state/gameReducer.js';
-import { isBuildingInteractive, locationActions } from './state/selectors.js';
+import { currentDay, isBuildingInteractive, locationActions } from './state/selectors.js';
 import { BUILDINGS } from './data/mapLayout.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
+import ClockHUD from './components/ClockHUD.jsx';
 import LocationPanel from './components/LocationPanel.jsx';
+import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
+
+// Matches the CSS breakpoint where the panel becomes a bottom sheet.
+const NARROW = '(max-width: 720px)';
+const HUD_MARGIN = 12; // var(--space-3)
 
 export default function App() {
   // The whole game lives in one reducer. createInitialState is passed as
@@ -15,6 +21,19 @@ export default function App() {
   // Transient UI (not game state, never saved): which location panel is open.
   const [openLocation, setOpenLocation] = useState(null);
 
+  // Tell the camera how much of the screen the HUD and the panel cover, so
+  // the player and buildings are never hidden underneath them.
+  const [hudRef, hudSize] = useElementSize();
+  const [panelRef, panelSize] = useElementSize();
+  const narrow = window.matchMedia(NARROW).matches;
+  const insets = {
+    top: hudSize.height ? hudSize.height + HUD_MARGIN : 0,
+    right: !narrow && panelSize.width ? panelSize.width + HUD_MARGIN : 0,
+    bottom: narrow ? panelSize.height : 0,
+    left: 0,
+  };
+
+  const day = currentDay(state);
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
   const handleArrive = (locationId) => {
@@ -27,6 +46,13 @@ export default function App() {
     setOpenLocation(null);
     // Hand focus back to the building that opened the panel.
     document.querySelector(`.building[data-location="${id}"]`)?.focus({ preventScroll: true });
+  };
+
+  // Doing an action closes the panel so the player sees the clock move and
+  // the stat bars change, then picks where to go next.
+  const handleChoose = (actionId) => {
+    dispatch({ type: 'DO_ACTION', actionId });
+    closePanel();
   };
 
   // Escape closes the location panel.
@@ -45,12 +71,14 @@ export default function App() {
       <CampusMap
         location={state.location}
         interactiveIds={interactiveIds}
+        insets={insets}
         onWalkStart={() => setOpenLocation(null)}
         onArrive={handleArrive}
       />
 
       {/* HUD floats over the map; pointer events pass through the gaps. */}
-      <div className="hud">
+      <div className="hud" ref={hudRef}>
+        <ClockHUD day={day} dayIndex={state.dayIndex} hour={state.hour} actionsLeft={state.actionsLeft} />
         <section className="panel hud__card" aria-label="Your stats">
           <StatBars stats={state.stats} />
         </section>
@@ -58,9 +86,11 @@ export default function App() {
 
       {openLocation && (
         <LocationPanel
+          key={openLocation}
+          ref={panelRef}
           locationId={openLocation}
           actions={locationActions(state, openLocation)}
-          onChoose={() => {}}
+          onChoose={handleChoose}
           onClose={closePanel}
         />
       )}

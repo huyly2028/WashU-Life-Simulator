@@ -4,7 +4,9 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  background: var(--green-500);
+  /* Seen only past the map's edge (when the camera makes room for the HUD
+     or panel): a dark margin like the edge of a game world. */
+  background: var(--green-900);
   touch-action: none; /* touch-drag pans the map instead of the page */
   user-select: none;
   -webkit-user-select: none;

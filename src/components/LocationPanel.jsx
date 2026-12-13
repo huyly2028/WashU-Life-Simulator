@@ -16,8 +16,9 @@ const formatHours = (h) => `${h} hr${h === 1 ? '' : 's'}`;
  *               { available, reason }
  *   onChoose    called with an action id
  *   onClose     close the panel
+ *   ref         forwarded to the panel element (App measures it)
  */
-export default function LocationPanel({ locationId, actions, onChoose, onClose }) {
+export default function LocationPanel({ locationId, actions, onChoose, onClose, ref }) {
   const loc = LOCATIONS[locationId];
   const titleRef = useRef(null);
 
@@ -28,7 +29,7 @@ export default function LocationPanel({ locationId, actions, onChoose, onClose }
   }, [locationId]);
 
   return (
-    <aside className="location-panel panel" aria-labelledby="location-panel-title" key={locationId}>
+    <aside className="location-panel panel" aria-labelledby="location-panel-title" ref={ref}>
       <header className="location-panel__header">
         <div>
           <p className="location-panel__place">{loc.place}</p>

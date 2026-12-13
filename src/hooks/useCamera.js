@@ -12,10 +12,17 @@ const SMOOTH_MS = 90;
  *   - glideTo(point): ease toward a map point
  *   - follow(getPoint): keep easing toward a moving point (the walking player)
  *   - panBy(dx, dy): move directly (drag to pan); cancels any glide/follow
- * Positions are always clamped so the map edge never comes inside the view,
- * and rounded to whole pixels for rendering so the pixel art doesn't shimmer.
+ * Positions are always clamped, and rounded to whole pixels for rendering
+ * so the pixel art doesn't shimmer.
+ *
+ * `insets` ({ top, right, bottom, left }, screen px) is how much of the view
+ * is covered by UI (the HUD, the open location panel). "Centered" means
+ * centered in the uncovered area, and the camera may push the map past its
+ * edge by up to that inset, so nothing on the map is ever stuck under UI.
  */
-export default function useCamera({ scale, view, worldW, worldH, reducedMotion = false }) {
+const NO_INSETS = { top: 0, right: 0, bottom: 0, left: 0 };
+
+export default function useCamera({ scale, view, worldW, worldH, insets = NO_INSETS, reducedMotion = false }) {
   const [cam, setCam] = useState({ x: 0, y: 0 });
   const camRef = useRef({ x: 0, y: 0 }); // exact (float) position
   const targetRef = useRef(null); // where a glide is heading
@@ -24,21 +31,29 @@ export default function useCamera({ scale, view, worldW, worldH, reducedMotion =
   const lastTimeRef = useRef(0);
 
   // Latest sizes, readable from the animation loop without re-subscribing.
-  const sizes = useRef({ scale, view, worldW, worldH });
-  sizes.current = { scale, view, worldW, worldH };
+  const sizes = useRef({ scale, view, worldW, worldH, insets });
+  sizes.current = { scale, view, worldW, worldH, insets };
 
   const clamp = useCallback((x, y) => {
-    const { view: v, worldW: ww, worldH: wh } = sizes.current;
-    const axis = (pos, viewSize, worldSize) =>
-      worldSize <= viewSize ? (worldSize - viewSize) / 2 : Math.min(Math.max(pos, 0), worldSize - viewSize);
-    return { x: axis(x, v.w, ww), y: axis(y, v.h, wh) };
+    const { view: v, worldW: ww, worldH: wh, insets: i } = sizes.current;
+    // Allowed range: from showing the map's start just past the near inset
+    // to showing its end just before the far inset. If the map is smaller
+    // than the uncovered area, center it there.
+    const axis = (pos, viewSize, worldSize, near, far) => {
+      const min = -near;
+      const max = worldSize - viewSize + far;
+      return max < min ? (min + max) / 2 : Math.min(Math.max(pos, min), max);
+    };
+    return { x: axis(x, v.w, ww, i.left, i.right), y: axis(y, v.h, wh, i.top, i.bottom) };
   }, []);
 
-  // Camera position that puts a map point in the middle of the view.
+  // Camera position that puts a map point in the middle of the uncovered view.
   const centeredOn = useCallback(
     (p) => {
-      const { scale: s, view: v } = sizes.current;
-      return clamp(p.x * s - v.w / 2, p.y * s - v.h / 2);
+      const { scale: s, view: v, insets: i } = sizes.current;
+      const cx = i.left + (v.w - i.left - i.right) / 2;
+      const cy = i.top + (v.h - i.top - i.bottom) / 2;
+      return clamp(p.x * s - cx, p.y * s - cy);
     },
     [clamp],
   );

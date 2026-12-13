@@ -57,7 +57,7 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
       onClick={() => onActivate(b.location)}
       onPointerEnter={() => onHover(b.id, false)}
       onPointerLeave={() => onHover(null, false)}
-      onFocus={() => onHover(b.id, true)}
+      onFocus={(e) => onHover(b.id, true, e.currentTarget.matches(':focus-visible'))}
       onBlur={() => onHover(null, true)}
     >
       <img src={asset(`buildings/${b.sprite}.png`)} alt="" draggable="false" width={b.w * s} height={b.h * s} />
@@ -69,11 +69,12 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  * Props:
  *   location         where the player is (a location id)
  *   interactiveIds   building ids that are clickable right now
+ *   insets           screen px covered by UI on each side (see useCamera)
  *   onWalkStart      called when the player sets off for another building
  *   onArrive         called with a location id when the player reaches a
  *                    building (immediately if they're already there)
  */
-export default function CampusMap({ location, interactiveIds, onWalkStart, onArrive }) {
+export default function CampusMap({ location, interactiveIds, insets, onWalkStart, onArrive }) {
   const scale = useMapScale();
   const reducedMotion = usePrefersReducedMotion();
   const viewportRef = useRef(null);
@@ -91,7 +92,7 @@ export default function CampusMap({ location, interactiveIds, onWalkStart, onArr
 
   const worldW = MAP_WIDTH * scale;
   const worldH = MAP_HEIGHT * scale;
-  const camera = useCamera({ scale, view, worldW, worldH, reducedMotion });
+  const camera = useCamera({ scale, view, worldW, worldH, insets, reducedMotion });
   const walk = useWalk({ reducedMotion });
 
   // While walking the player is wherever the animation says; otherwise
@@ -106,7 +107,13 @@ export default function CampusMap({ location, interactiveIds, onWalkStart, onArr
   useLayoutEffect(() => {
     if (view.w) camera.jumpTo(playerFocus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [scale, view.w, view.h]);
+  }, [scale, view.w, view.h, insets.top]);
+
+  // When a panel opens or closes, re-center the player in the space left.
+  useEffect(() => {
+    if (view.w && !walk.isWalking()) camera.glideTo(playerFocus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [insets.right, insets.bottom]);
 
   // When the location changes (arriving, or waking up back in your room),
   // ease the camera over to the player. After a walk the camera is already
@@ -134,10 +141,11 @@ export default function CampusMap({ location, interactiveIds, onWalkStart, onArr
   latest.current = { location, onWalkStart, onArrive, walk, camera };
 
   const handleHover = useCallback(
-    (id, isFocus) => {
+    (id, isFocus, fromKeyboard = false) => {
       setHover((h) => (isFocus ? { ...h, focus: id } : { ...h, pointer: id }));
-      // Tabbing to a building that's off screen brings it into view.
-      if (isFocus && id) {
+      // Tabbing to a building that's off screen brings it into view. (Mouse
+      // and touch clicks also focus the button; those shouldn't move the map.)
+      if (fromKeyboard && id) {
         const b = BUILDINGS.find((x) => x.id === id);
         camera.glideTo({ x: b.x + b.w / 2, y: b.bottom - b.h / 2 });
       }
