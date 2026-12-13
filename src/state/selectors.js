@@ -1,7 +1,14 @@
 import { STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
 import { LOCATIONS } from '../data/locations.js';
 import { CALENDAR } from '../data/calendar.js';
-import { DAY_END_HOUR } from '../data/rules.js';
+import { BUILDINGS } from '../data/mapLayout.js';
+import {
+  DAY_END_HOUR,
+  EARLIEST_BEDTIME,
+  SLEEP_ENERGY_BASE,
+  SLEEP_ENERGY_LOST_PER_HOUR,
+  NIGHTLY_DRAIN,
+} from '../data/rules.js';
 
 // 'good' | 'warn' | 'low' — drives the stat bar color.
 export function statLevel(value) {
@@ -38,4 +45,31 @@ export function locationActions(state, locationId) {
     const reason = actionBlocker(state, action);
     return { ...action, available: reason === null, reason };
   });
+}
+
+// The day is over once all actions are used, or when nothing anywhere the
+// player can go still fits before midnight.
+export function isDayOver(state) {
+  if (state.actionsLeft <= 0) return true;
+  return !BUILDINGS.filter((b) => isBuildingInteractive(state, b)).some((b) =>
+    locationActions(state, b.location).some((a) => a.available),
+  );
+}
+
+// What tonight's sleep will do: bedtime (in hours, 22 to 24) and the stat
+// changes. Later bedtimes restore less Energy, and every stat pays a small
+// nightly drain. Shown to the player before they sleep, then applied by
+// END_DAY, so preview and result can never disagree.
+export function sleepOutcome(state) {
+  const bedtime = Math.max(state.hour, EARLIEST_BEDTIME);
+  const restored = SLEEP_ENERGY_BASE - (bedtime - EARLIEST_BEDTIME) * SLEEP_ENERGY_LOST_PER_HOUR;
+  return {
+    bedtime,
+    effects: {
+      smarts: -NIGHTLY_DRAIN,
+      energy: Math.round(restored) - NIGHTLY_DRAIN,
+      mental: -NIGHTLY_DRAIN,
+      physical: -NIGHTLY_DRAIN,
+    },
+  };
 }

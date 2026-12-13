@@ -43,6 +43,7 @@
   --accent: var(--red-700);
   --accent-strong: var(--red-900);
   --focus-ring: var(--gold-300);
+  --backdrop: rgba(28, 20, 22, 0.55); /* dims the map behind modals */
 
   /* Stat bar states: color shifts as a stat drops */
   --stat-good: var(--green-500);

@@ -1,7 +1,7 @@
 import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
 import { DAY_START_HOUR, ACTIONS_PER_DAY } from '../data/rules.js';
 import { LOCATIONS } from '../data/locations.js';
-import { actionBlocker } from './selectors.js';
+import { actionBlocker, sleepOutcome } from './selectors.js';
 
 export const clampStat = (value) => Math.min(STAT_MAX, Math.max(STAT_MIN, value));
 
@@ -12,7 +12,7 @@ export const clampStat = (value) => Math.min(STAT_MAX, Math.max(STAT_MIN, value)
 export function createInitialState() {
   return {
     stats: Object.fromEntries(STATS.map((s) => [s.id, STAT_START])),
-    dayIndex: 0, // index into the calendar (Phase 3)
+    dayIndex: 0, // index into CALENDAR (data/calendar.js)
     hour: DAY_START_HOUR, // fractional hours, 8 = 8:00 AM, 24 = midnight
     actionsLeft: ACTIONS_PER_DAY,
     location: 'room', // where the player token stands
@@ -54,6 +54,18 @@ export function gameReducer(state, action) {
         actionsLeft: state.actionsLeft - 1,
       };
     }
+
+    // Go to bed: apply sleep and the nightly drain, then wake up in your room
+    // at 8 AM on the next calendar day with a fresh set of actions.
+    case 'END_DAY':
+      return {
+        ...state,
+        stats: applyEffects(state.stats, sleepOutcome(state).effects),
+        dayIndex: state.dayIndex + 1,
+        hour: DAY_START_HOUR,
+        actionsLeft: ACTIONS_PER_DAY,
+        location: 'room',
+      };
 
     case 'APPLY_EFFECTS':
       return { ...state, stats: applyEffects(state.stats, action.effects) };

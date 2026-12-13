@@ -109,3 +109,16 @@
     height: 6px;
   }
 }
+
+.clock__end {
+  width: 100%;
+  min-height: 30px;
+  margin-top: var(--space-3);
+  font-size: var(--text-xs);
+}
+@media (max-width: 720px) {
+  .clock__end {
+    grid-column: 1 / -1;
+    margin-top: var(--space-2);
+  }
+}

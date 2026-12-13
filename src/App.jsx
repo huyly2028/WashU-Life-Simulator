@@ -1,11 +1,13 @@
 import { useEffect, useReducer, useState } from 'react';
 import { gameReducer, createInitialState } from './state/gameReducer.js';
-import { currentDay, isBuildingInteractive, locationActions } from './state/selectors.js';
+import { currentDay, isBuildingInteractive, isDayOver, locationActions, sleepOutcome } from './state/selectors.js';
 import { BUILDINGS } from './data/mapLayout.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
 import ClockHUD from './components/ClockHUD.jsx';
 import LocationPanel from './components/LocationPanel.jsx';
+import EndOfDay from './components/EndOfDay.jsx';
+import YearOver from './components/YearOver.jsx';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -18,8 +20,10 @@ export default function App() {
   // the lazy initializer so it only runs once.
   const [state, dispatch] = useReducer(gameReducer, undefined, createInitialState);
 
-  // Transient UI (not game state, never saved): which location panel is open.
+  // Transient UI (not game state, never saved): which location panel is
+  // open, and whether the player asked to end the day early.
   const [openLocation, setOpenLocation] = useState(null);
+  const [endingEarly, setEndingEarly] = useState(false);
 
   // Tell the camera how much of the screen the HUD and the panel cover, so
   // the player and buildings are never hidden underneath them.
@@ -33,7 +37,8 @@ export default function App() {
     left: 0,
   };
 
-  const day = currentDay(state);
+  const day = currentDay(state); // null after the last day of the year
+  const dayOver = day !== null && isDayOver(state);
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
   const handleArrive = (locationId) => {
@@ -53,6 +58,28 @@ export default function App() {
   const handleChoose = (actionId) => {
     dispatch({ type: 'DO_ACTION', actionId });
     closePanel();
+  };
+
+  // Turning in early from the HUD: same card, but it can be cancelled.
+  const handleCallItANight = () => {
+    setOpenLocation(null);
+    setEndingEarly(true);
+  };
+
+  const handleSleep = () => {
+    dispatch({ type: 'END_DAY' });
+    setEndingEarly(false);
+    setOpenLocation(null);
+    // The player wakes up in their room; put keyboard focus there too.
+    requestAnimationFrame(() =>
+      document.querySelector('.building[data-location="room"]')?.focus({ preventScroll: true }),
+    );
+  };
+
+  const handleRestart = () => {
+    dispatch({ type: 'RESET' });
+    setEndingEarly(false);
+    setOpenLocation(null);
   };
 
   // Escape closes the location panel.
@@ -78,7 +105,18 @@ export default function App() {
 
       {/* HUD floats over the map; pointer events pass through the gaps. */}
       <div className="hud" ref={hudRef}>
-        <ClockHUD day={day} dayIndex={state.dayIndex} hour={state.hour} actionsLeft={state.actionsLeft} />
+        {day && (
+          <ClockHUD day={day} dayIndex={state.dayIndex} hour={state.hour} actionsLeft={state.actionsLeft}>
+            <button
+              type="button"
+              className="pixel-button pixel-button--quiet clock__end"
+              onClick={handleCallItANight}
+              disabled={dayOver}
+            >
+              Call it a night
+            </button>
+          </ClockHUD>
+        )}
         <section className="panel hud__card" aria-label="Your stats">
           <StatBars stats={state.stats} />
         </section>
@@ -94,6 +132,18 @@ export default function App() {
           onClose={closePanel}
         />
       )}
+
+      {(dayOver || endingEarly) && (
+        <EndOfDay
+          outcome={sleepOutcome(state)}
+          dayIndex={state.dayIndex}
+          early={!dayOver}
+          onSleep={handleSleep}
+          onCancel={() => setEndingEarly(false)}
+        />
+      )}
+
+      {!day && <YearOver onRestart={handleRestart} />}
     </div>
   );
 }
