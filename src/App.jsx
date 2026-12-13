@@ -27,6 +27,7 @@ import EndOfDay from './components/EndOfDay.jsx';
 import Ending from './components/Ending.jsx';
 import ControlsHint from './components/ControlsHint.jsx';
 import DialogueModal from './components/DialogueModal.jsx';
+import ActionResult from './components/ActionResult.jsx';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -57,6 +58,13 @@ export default function App() {
   // The latest bark, and each NPC's last line so they don't repeat it.
   const [bark, setBark] = useState(null);
   const lastBarks = useRef({});
+  // The card after an action with a result line (ActionResult).
+  const [actionResult, setActionResult] = useState(null);
+  useEffect(() => {
+    if (!actionResult) return;
+    const t = setTimeout(() => setActionResult(null), 5000);
+    return () => clearTimeout(t);
+  }, [actionResult]);
 
   // Tell the camera how much of the screen the HUD and the panel cover, so
   // the player and buildings are never hidden underneath them.
@@ -203,8 +211,12 @@ export default function App() {
   // After the action, maybe a surprise event (rolled here, since the
   // reducer never uses randomness).
   const handleChoose = (actionId) => {
+    const action = locationActions(state, openLocation).find((a) => a.id === actionId);
     dispatch({ type: 'DO_ACTION', actionId });
     closePanel();
+    if (action?.result) {
+      setActionResult({ key: Date.now(), label: action.label, text: action.result, effects: action.effects });
+    }
     const event = rollSurpriseEvent(state, openLocation, weather, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
     if (event) setDialogue({ event: event.id, location: openLocation, weather });
   };
@@ -298,6 +310,8 @@ export default function App() {
           onClose={closePanel}
         />
       )}
+
+      <ActionResult result={actionResult} />
 
       {dialogueEncounter && (
         <DialogueModal

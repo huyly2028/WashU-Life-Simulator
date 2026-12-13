@@ -8,6 +8,7 @@ import { NPCS } from './npcs.js';
 //   hours    game time the action takes (the day runs 8:00 AM to midnight)
 //   effects  stat changes, shown to the player before they choose
 //   text     one line shown with the action (placeholder until real copy)
+//   result   optional line shown after doing it
 //   requires optional; the action only shows when it's met:
 //              { unlocked: id } needs that unlock from an encounter choice,
 //              { notFlag: name } hides it once that story flag is set
@@ -27,13 +28,15 @@ export const LOCATIONS = {
       { id: 'sleep-in', label: 'Sleep in', hours: 4, effects: { energy: 20, smarts: -5 }, text: '[Snooze button wins]' },
       // Unlocked by the roommate's study offer (encounter huy-study-offer);
       // more Smarts than studying alone, smaller Mental Health cost. Gone if
-      // they move out. The name comes from npcs.js.
+      // they move out. Text from CLAUDE.md (Huy's arc); the name comes from
+      // npcs.js.
       {
         id: 'studyWithHuy',
         label: `Study with ${NPCS.roommate.name}`,
         hours: 3,
         effects: { smarts: 12, energy: -7, mental: -1 },
-        text: `[TODO: line for studying with ${NPCS.roommate.name}]`,
+        text: `${NPCS.roommate.name} points at the chair. You sit. Gerald supervises.`,
+        result: 'Three hours of silence, one shared snack, and somehow you understand everything now.',
         requires: { unlocked: 'studyWithHuy', notFlag: 'huyMovedOut' },
       },
     ],

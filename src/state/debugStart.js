@@ -10,6 +10,7 @@
 //   &greek=frat:member           ...or already a member of that chapter
 //   &romance=poppy               dating someone
 //   &flags=huyMovedOut,raRec     story flags
+//   &unlock=studyWithHuy         unlocked actions
 //
 // Example: ?day=bid-day&greek=sorority:4
 
@@ -47,6 +48,7 @@ export function createStartState(search = typeof window === 'undefined' ? '' : w
   }
   if (params.get('romance')) s.romance = params.get('romance');
   for (const flag of list('flags')) s.flags = { ...s.flags, [flag]: true };
+  if (list('unlock').length) s.unlocked = [...s.unlocked, ...list('unlock')];
 
   // Recompute the morning for the day we landed on.
   return startDay(s);
