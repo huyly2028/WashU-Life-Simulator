@@ -13,3 +13,6 @@ export const isEnterKey = (e) => e.code === 'KeyE' || e.key === 'Enter' || e.key
 // Enter and Space already activate a focused button, link or field, so
 // they only mean "enter the building" when focus is on the page itself.
 export const isNativeControl = (el) => Boolean(el?.closest?.('button, a[href], input, textarea, select, [contenteditable="true"]'));
+
+// Typing in a text field (the save code box, later) never moves the player.
+export const isTextField = (el) => Boolean(el?.closest?.('input, textarea, select, [contenteditable="true"]'));

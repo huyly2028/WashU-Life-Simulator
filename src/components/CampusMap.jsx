@@ -12,7 +12,7 @@ import {
   RUN_MULTIPLIER,
   WALK_SPEED,
 } from '../game/movement.js';
-import { isEnterKey, isNativeControl, moveDirectionOf } from '../game/controls.js';
+import { isEnterKey, isNativeControl, isTextField, moveDirectionOf } from '../game/controls.js';
 import { canMove } from '../game/collision.js';
 import { routeFrom } from '../game/route.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
@@ -96,13 +96,23 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  *   spawnKey         changes when the player should reappear at that
  *                    location's door facing down (a new day, a restart)
  *   interactiveIds   building ids that are clickable right now
+ *   controlsEnabled  false while a panel, modal, menu or card is open: the
+ *                    keyboard does nothing on the map and the door prompt hides
  *   insets           screen px covered by UI on each side (see game/camera.js)
  *   onWalkStart      called when the player sets off for another building
  *   onEnter          called with a location id when the player enters a
  *                    building (E/Enter/Space at its door, a click on the
  *                    building they're standing at, or the end of an auto-walk)
  */
-export default function CampusMap({ location, spawnKey, interactiveIds, insets, onWalkStart, onEnter }) {
+export default function CampusMap({
+  location,
+  spawnKey,
+  interactiveIds,
+  controlsEnabled = true,
+  insets,
+  onWalkStart,
+  onEnter,
+}) {
   const scale = useMapScale();
   const reducedMotion = usePrefersReducedMotion();
   const viewportRef = useRef(null);
@@ -144,6 +154,7 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
   const latest = useRef();
   latest.current = {
     location,
+    controlsEnabled,
     interactive: BUILDINGS.filter((b) => interactiveIds.includes(b.id)),
     onWalkStart,
     onEnter,
@@ -221,7 +232,7 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
       // Which door (if any) the player is standing at. Locked buildings
       // (the Chapter House before joining) aren't in L.interactive, so they
       // never get a prompt.
-      const near = autoRef.current ? null : nearestDoor(p, L.interactive);
+      const near = autoRef.current || !L.controlsEnabled ? null : nearestDoor(p, L.interactive);
       if (near !== nearRef.current) {
         nearRef.current = near;
         setNearId(near?.id ?? null);
@@ -266,6 +277,11 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
     const held = heldRef.current;
     const onKeyDown = (e) => {
       runRef.current = e.shiftKey;
+      // A panel, modal or menu has the keyboard, or the player is typing.
+      if (!latest.current.controlsEnabled || isTextField(e.target)) return;
+      // During play the arrows and Space mustn't scroll the page. (Space on
+      // a focused button still presses it.)
+      if (e.key.startsWith('Arrow') || (e.key === ' ' && !isNativeControl(e.target))) e.preventDefault();
       if (isEnterKey(e) && nearRef.current && !autoRef.current && !e.repeat) {
         // Enter/Space on a focused button should press that button instead.
         if (e.code === 'KeyE' || !isNativeControl(e.target)) {
@@ -298,6 +314,12 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
       window.removeEventListener('blur', clear);
     };
   }, []);
+
+  // Opening a panel or modal drops any keys being held, so the player
+  // doesn't keep walking behind it (its keyup would be ignored).
+  useEffect(() => {
+    if (!controlsEnabled) heldRef.current.clear();
+  }, [controlsEnabled]);
 
   // ---- Buildings ---------------------------------------------------------
   // Name tag for the hovered or focused building. Focus wins over hover so

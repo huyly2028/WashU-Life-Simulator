@@ -102,6 +102,7 @@ export default function App() {
         location={state.location}
         spawnKey={state.dayIndex}
         interactiveIds={interactiveIds}
+        controlsEnabled={!openLocation && !dayOver && !endingEarly && day !== null}
         insets={insets}
         onWalkStart={() => setOpenLocation(null)}
         onEnter={handleEnter}
