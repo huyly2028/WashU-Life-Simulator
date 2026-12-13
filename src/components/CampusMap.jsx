@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BUILDINGS, FILLER_BUILDINGS, SCENERY, MAP_WIDTH, MAP_HEIGHT } from '../data/mapLayout.js';
 import { asset } from '../assets.js';
 import useCamera from '../hooks/useCamera.js';
@@ -39,7 +39,36 @@ function Sprite({ folder, item, scale: s }) {
   );
 }
 
-export default function CampusMap({ location }) {
+/**
+ * A location the player can visit: a real <button> wrapping its sprite.
+ * Hover/focus styling lives in CampusMap.css; the name tag is drawn in a
+ * separate top layer so trees in front of the building can't cover it.
+ */
+function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
+  return (
+    <button
+      type="button"
+      className="building"
+      aria-label={b.name}
+      style={{ left: b.x * s, top: (b.bottom - b.h) * s, width: b.w * s, height: b.h * s, zIndex: b.bottom }}
+      onClick={() => onActivate(b.location)}
+      onPointerEnter={() => onHover(b.id, false)}
+      onPointerLeave={() => onHover(null, false)}
+      onFocus={() => onHover(b.id, true)}
+      onBlur={() => onHover(null, true)}
+    >
+      <img src={asset(`buildings/${b.sprite}.png`)} alt="" draggable="false" width={b.w * s} height={b.h * s} />
+    </button>
+  );
+}
+
+/**
+ * Props:
+ *   location         where the player is (a location id)
+ *   interactiveIds   building ids that are clickable right now
+ *   onBuildingClick  called with a location id when a building is chosen
+ */
+export default function CampusMap({ location, interactiveIds, onBuildingClick }) {
   const scale = useMapScale();
   const viewportRef = useRef(null);
   const [view, setView] = useState({ w: 0, h: 0 });
@@ -68,6 +97,43 @@ export default function CampusMap({ location }) {
     if (view.w) camera.jumpTo(playerFocus);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scale, view.w, view.h]);
+
+  // When the location changes (arrival, or waking up back in your room),
+  // ease the camera over to the player.
+  const firstLocation = useRef(true);
+  useEffect(() => {
+    if (firstLocation.current) {
+      firstLocation.current = false;
+      return;
+    }
+    camera.glideTo(playerFocus);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [location]);
+
+  // ---- Buildings ---------------------------------------------------------
+  // Name tag for the hovered or focused building. Focus wins over hover so
+  // keyboard users always see where they are.
+  const [hover, setHover] = useState({ pointer: null, focus: null });
+  const labelId = hover.focus ?? hover.pointer;
+  const labelBuilding = labelId && BUILDINGS.find((b) => b.id === labelId);
+
+  // Handlers read the latest props through a ref so they never change
+  // identity, which keeps the memoized building layer from re-rendering.
+  const latest = useRef({ onBuildingClick });
+  latest.current = { onBuildingClick };
+
+  const handleHover = useCallback(
+    (id, isFocus) => {
+      setHover((h) => (isFocus ? { ...h, focus: id } : { ...h, pointer: id }));
+      // Tabbing to a building that's off screen brings it into view.
+      if (isFocus && id) {
+        const b = BUILDINGS.find((x) => x.id === id);
+        camera.glideTo({ x: b.x + b.w / 2, y: b.bottom - b.h / 2 });
+      }
+    },
+    [camera.glideTo], // eslint-disable-line react-hooks/exhaustive-deps
+  );
+  const handleActivate = useCallback((locationId) => latest.current.onBuildingClick?.(locationId), []);
 
   // ---- Drag (mouse or touch) to pan --------------------------------------
   const dragRef = useRef(null);
@@ -130,12 +196,19 @@ export default function CampusMap({ location }) {
         {FILLER_BUILDINGS.map((item, i) => (
           <Sprite key={`f${i}`} folder="buildings" item={item} scale={scale} />
         ))}
-        {BUILDINGS.map((b) => (
-          <Sprite key={b.id} folder="buildings" item={b} scale={scale} />
-        ))}
+        {BUILDINGS.map((b) =>
+          interactiveIds.includes(b.id) ? (
+            <BuildingButton key={b.id} building={b} scale={scale} onActivate={handleActivate} onHover={handleHover} />
+          ) : (
+            <Sprite key={b.id} folder="buildings" item={b} scale={scale} />
+          ),
+        )}
       </>
     ),
-    [scale],
+    // interactiveIds is compared by content so a new array with the same ids
+    // doesn't rebuild the layer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [scale, interactiveIds.join(','), handleActivate, handleHover],
   );
 
   return (
@@ -151,11 +224,25 @@ export default function CampusMap({ location }) {
     >
       <div
         className="map-world"
-        style={{ width: worldW, height: worldH, transform: `translate(${-camera.cam.x}px, ${-camera.cam.y}px)` }}
+        style={{
+          width: worldW,
+          height: worldH,
+          transform: `translate(${-camera.cam.x}px, ${-camera.cam.y}px)`,
+          '--s': `${scale}px`, // one map pixel, for hover outlines and lifts
+        }}
       >
         <GroundCanvas scale={scale} />
         {staticLayer}
         <PlayerToken x={player.x} y={player.y} scale={scale} />
+        {labelBuilding && (
+          <div
+            className="building-label"
+            aria-hidden="true"
+            style={{ left: (labelBuilding.x + labelBuilding.w / 2) * scale, top: (labelBuilding.bottom - labelBuilding.h - 4) * scale }}
+          >
+            {labelBuilding.name}
+          </div>
+        )}
       </div>
     </div>
   );

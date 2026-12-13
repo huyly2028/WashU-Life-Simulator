@@ -37,6 +37,10 @@ function applyEffects(stats, effects = {}) {
  */
 export function gameReducer(state, action) {
   switch (action.type) {
+    // The player arrived at a building. Walking costs no game time.
+    case 'TRAVEL':
+      return { ...state, location: action.location };
+
     case 'APPLY_EFFECTS':
       return { ...state, stats: applyEffects(state.stats, action.effects) };
 

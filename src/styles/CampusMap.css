@@ -48,3 +48,66 @@
 .map-viewport.is-dragging {
   cursor: grabbing;
 }
+
+/* ---- Clickable buildings ------------------------------------------- */
+.building {
+  position: absolute;
+  padding: 0;
+  margin: 0;
+  border: 0;
+  background: none;
+  cursor: pointer;
+  -webkit-tap-highlight-color: transparent;
+}
+.building img {
+  display: block;
+  image-rendering: pixelated;
+  pointer-events: none;
+}
+
+/* Hover/focus: lift one map pixel and trace a one-map-pixel outline around
+   the sprite's own shape. Four stacked drop-shadows, each offset by one
+   map pixel, build a stepped outline with no blur. */
+.building:hover img,
+.building:focus-visible img {
+  transform: translateY(calc(var(--s) * -1));
+  filter: drop-shadow(var(--s) 0 0 var(--outline)) drop-shadow(calc(var(--s) * -1) 0 0 var(--outline))
+    drop-shadow(0 var(--s) 0 var(--outline)) drop-shadow(0 calc(var(--s) * -1) 0 var(--outline));
+}
+.building {
+  --outline: var(--cream-50);
+}
+.building:focus-visible {
+  outline: none; /* the gold sprite outline below replaces the box ring */
+  --outline: var(--gold-300);
+}
+
+/* Pixel name tag above the hovered building. */
+.building-label {
+  position: absolute;
+  z-index: 5000;
+  transform: translate(-50%, -100%);
+  padding: calc(var(--s) * 1) calc(var(--s) * 3) calc(var(--s) * 1.5);
+  background: var(--ink-900);
+  color: var(--cream-50);
+  font-family: var(--font-display);
+  font-size: 14px;
+  line-height: 1.1;
+  white-space: nowrap;
+  pointer-events: none;
+  box-shadow:
+    inset 0 calc(var(--s) * -1) 0 rgba(0, 0, 0, 0.35),
+    0 var(--s) 0 rgba(42, 28, 30, 0.35);
+}
+/* Little pixel pointer under the tag. */
+.building-label::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 100%;
+  width: calc(var(--s) * 4);
+  height: calc(var(--s) * 2);
+  margin-left: calc(var(--s) * -2);
+  background: var(--ink-900);
+  clip-path: polygon(0 0, 100% 0, 75% 50%, 75% 100%, 25% 100%, 25% 50%);
+}
