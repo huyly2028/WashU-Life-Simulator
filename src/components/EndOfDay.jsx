@@ -40,9 +40,12 @@ export default function EndOfDay({ outcome, dayIndex, early, onSleep, onCancel }
         </div>
 
         {tomorrow && (
-          <p className="modal__next">
-            Tomorrow: <strong>{tomorrow.name}</strong> · {formatDate(tomorrow.date)}
-          </p>
+          <>
+            <p className="modal__next">
+              Tomorrow: <strong>{tomorrow.name}</strong> · {formatDate(tomorrow.date)}
+            </p>
+            <p className="modal__flavor">{tomorrow.flavor}</p>
+          </>
         )}
 
         <div className="modal__actions">

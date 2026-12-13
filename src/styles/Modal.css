@@ -85,6 +85,12 @@
   color: var(--ink-900);
 }
 
+.modal__flavor {
+  margin: var(--space-1) 0 0;
+  font-size: var(--text-md);
+  color: var(--text-muted);
+}
+
 .modal__actions {
   display: flex;
   justify-content: flex-end;
