@@ -40,3 +40,6 @@ export const BARK_HIGH_MIN = 4;
 
 // Start-of-day check for trigger: "lowMental" encounters (Poppy's check-in).
 export const LOW_MENTAL_TRIGGER = 35;
+
+// Chance of a surprise event after each action (at most one a day).
+export const SURPRISE_EVENT_CHANCE = 0.2;

@@ -3,6 +3,7 @@ import { DAY_START_HOUR, ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL, STANDING_START 
 import { CALENDAR } from '../data/calendar.js';
 import { LOCATIONS } from '../data/locations.js';
 import { actionBlocker, sleepOutcome } from './selectors.js';
+import { EVENT_BY_ID, canFireEvent } from './events.js';
 import { ENCOUNTER_BY_ID, applyChoiceToStory, initialRelationships, isEligible, morningEncounterIds } from './story.js';
 
 export const clampStat = (value) => Math.min(STAT_MAX, Math.max(STAT_MIN, value));
@@ -34,6 +35,8 @@ export function createInitialState() {
     flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
     oncePer: {}, // encounter id -> semester it last played (oncePer: 'semester')
+    firedEvents: [], // surprise event ids that have happened (each fires once)
+    eventDay: -1, // dayIndex of the last surprise event (max one per day)
   };
   return startDay(state);
 }
@@ -104,6 +107,16 @@ export function gameReducer(state, action) {
       const choice = encounter?.choices[action.choice];
       if (!choice || !isEligible(state, encounter)) return state;
       return applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, encounter, choice);
+    }
+
+    // The player picked a response to a surprise event. Which event fired
+    // was rolled outside the reducer (App) and arrives here by id.
+    case 'RESOLVE_EVENT': {
+      const event = EVENT_BY_ID[action.id];
+      const choice = event?.choices[action.choice];
+      if (!choice || !canFireEvent(state, event, action.location)) return state;
+      const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, null, choice);
+      return { ...next, firedEvents: [...state.firedEvents, event.id], eventDay: state.dayIndex };
     }
 
     case 'APPLY_EFFECTS':

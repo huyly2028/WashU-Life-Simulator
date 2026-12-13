@@ -15,6 +15,8 @@ import {
   waitingEncounters,
 } from './state/story.js';
 import { NPCS } from './data/npcs.js';
+import { EVENT_BY_ID, rollSurpriseEvent } from './state/events.js';
+import { SURPRISE_EVENT_CHANCE } from './data/rules.js';
 import { placeNpcs } from './game/npcPlacement.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
@@ -45,6 +47,7 @@ export default function App() {
   const [hintDismissed, setHintDismissed] = useState(false);
   // The encounter on screen: { id, enter, npc }. `enter` is the building to
   // go on into once it's done (null for start-of-day encounters and talks).
+  // A surprise event is { event: id, location } instead.
   const [dialogue, setDialogue] = useState(null);
   // NPCs who've had their talk today stay where they were to chat (barks).
   const [chatted, setChatted] = useState({ dayIndex: -1, people: [] });
@@ -161,7 +164,12 @@ export default function App() {
     goInto(locationId);
   };
 
-  const handleDialogueChoose = (choice) => dispatch({ type: 'RESOLVE_ENCOUNTER', id: dialogue.id, choice });
+  const handleDialogueChoose = (choice) =>
+    dispatch(
+      dialogue.event
+        ? { type: 'RESOLVE_EVENT', id: dialogue.event, location: dialogue.location, choice }
+        : { type: 'RESOLVE_ENCOUNTER', id: dialogue.id, choice },
+    );
 
   const handleDialogueDone = () => {
     const { enter } = dialogue;
@@ -169,7 +177,7 @@ export default function App() {
     if (enter) goInto(enter);
   };
 
-  const dialogueEncounter = dialogue && ENCOUNTER_BY_ID[dialogue.id];
+  const dialogueEncounter = dialogue && (dialogue.event ? EVENT_BY_ID[dialogue.event] : ENCOUNTER_BY_ID[dialogue.id]);
 
   const closePanel = () => {
     const id = openLocation;
@@ -180,9 +188,13 @@ export default function App() {
 
   // Doing an action closes the panel so the player sees the clock move and
   // the stat bars change, then picks where to go next.
+  // After the action, maybe a surprise event (rolled here, since the
+  // reducer never uses randomness).
   const handleChoose = (actionId) => {
     dispatch({ type: 'DO_ACTION', actionId });
     closePanel();
+    const event = rollSurpriseEvent(state, openLocation, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
+    if (event) setDialogue({ event: event.id, location: openLocation });
   };
 
   // Turning in early from the HUD: same card, but it can be cancelled.
@@ -271,7 +283,7 @@ export default function App() {
 
       {dialogueEncounter && (
         <DialogueModal
-          key={dialogue.id}
+          key={dialogue.event ?? dialogue.id}
           encounter={dialogueEncounter}
           expressionFor={(choice) =>
             choice ? expressionAfter(dialogueEncounter, choice, state) : expressionBefore(dialogueEncounter, state)

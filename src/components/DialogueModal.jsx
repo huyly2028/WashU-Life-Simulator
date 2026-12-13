@@ -60,8 +60,8 @@ export default function DialogueModal({ encounter, expressionFor, onChoose, onDo
         className="modal dialogue panel"
         role="dialog"
         aria-modal="true"
-        aria-labelledby="dialogue-speaker"
-        aria-describedby="dialogue-line"
+        aria-labelledby={npc ? 'dialogue-speaker' : 'dialogue-line'}
+        aria-describedby={npc ? 'dialogue-line' : undefined}
         ref={ref}
       >
         <div className="dialogue__speaker-col">
@@ -72,9 +72,11 @@ export default function DialogueModal({ encounter, expressionFor, onChoose, onDo
               <img src={asset(`icons/${encounter.icon}.png`)} alt="" width="64" height="64" />
             </div>
           )}
-          <p id="dialogue-speaker" className="dialogue__name">
-            {npc ? npc.name : 'Meanwhile…'}
-          </p>
+          {npc && (
+            <p id="dialogue-speaker" className="dialogue__name">
+              {npc.name}
+            </p>
+          )}
         </div>
 
         <div className="dialogue__body">
