@@ -37,3 +37,6 @@ export const STANDING_HIGH_MIN = 7;
 // Bark tiers by relationship: low <= -4, neutral -3..3, high >= 4.
 export const BARK_LOW_MAX = -4;
 export const BARK_HIGH_MIN = 4;
+
+// Start-of-day check for trigger: "lowMental" encounters (Poppy's check-in).
+export const LOW_MENTAL_TRIGGER = 35;

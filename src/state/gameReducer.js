@@ -33,6 +33,7 @@ export function createInitialState() {
     greek: { track: null, impression: 0, member: false, standing: STANDING_START },
     flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
+    oncePer: {}, // encounter id -> semester it last played (oncePer: 'semester')
   };
   return startDay(state);
 }

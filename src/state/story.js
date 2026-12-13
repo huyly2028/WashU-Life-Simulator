@@ -16,6 +16,7 @@ import {
   STANDING_HIGH_MIN,
   BARK_LOW_MAX,
   BARK_HIGH_MIN,
+  LOW_MENTAL_TRIGGER,
 } from '../data/rules.js';
 
 export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map((e) => [e.id, e]));
@@ -86,16 +87,29 @@ const AFTER_CHOICE_RULES = {
       : next,
 };
 
-// Whether an encounter can play now: not played yet, and every condition met.
+// Whether an encounter can play now: not played yet (or, for oncePer:
+// 'semester', not yet this semester), and every condition met.
 export function isEligible(state, encounter) {
+  const fresh =
+    encounter.oncePer === 'semester'
+      ? state.oncePer[encounter.id] !== CALENDAR[state.dayIndex]?.semester
+      : !state.seenEncounters.includes(encounter.id);
   return (
-    !state.seenEncounters.includes(encounter.id) &&
+    fresh &&
     meetsRequires(state, encounter) &&
     IMPLICIT_RULES.every((rule) => rule(state, encounter))
   );
 }
 
 const todayId = (state) => CALENDAR[state.dayIndex]?.id ?? null;
+
+// Encounters with a `trigger` aren't on the calendar: they open by
+// themselves at the start of any day when their condition holds.
+const TRIGGERS = {
+  // Mental Health below 35 (Poppy's check-in; she also needs to be at >= 3,
+  // which the encounter's own requires covers).
+  lowMental: (state) => state.stats.mental < LOW_MENTAL_TRIGGER,
+};
 
 // ---- When encounters happen ----------------------------------------------
 
@@ -105,7 +119,9 @@ const todayId = (state) => CALENDAR[state.dayIndex]?.id ?? null;
 // suddenly pop up at 4 PM.
 export function morningEncounterIds(state) {
   const day = todayId(state);
-  return ENCOUNTERS.filter((e) => e.day === day && e.location === null && isEligible(state, e)).map((e) => e.id);
+  const scheduled = ENCOUNTERS.filter((e) => e.day === day && e.location === null && isEligible(state, e));
+  const triggered = ENCOUNTERS.filter((e) => e.trigger && TRIGGERS[e.trigger]?.(state) && isEligible(state, e));
+  return [...scheduled, ...triggered].map((e) => e.id);
 }
 
 // The next start-of-day encounter still to play (conditions are checked
@@ -188,7 +204,11 @@ export function applyChoiceToStory(state, encounter, choice) {
 
   if (encounter) {
     next = AFTER_CHOICE_RULES[encounter.id]?.(next, choice) ?? next;
-    next.seenEncounters = [...next.seenEncounters, encounter.id];
+    if (encounter.oncePer === 'semester') {
+      next.oncePer = { ...next.oncePer, [encounter.id]: CALENDAR[next.dayIndex]?.semester };
+    } else {
+      next.seenEncounters = [...next.seenEncounters, encounter.id];
+    }
     next.morningQueue = next.morningQueue.filter((id) => id !== encounter.id);
   }
   return next;
