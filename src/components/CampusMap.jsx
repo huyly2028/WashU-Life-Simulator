@@ -524,7 +524,10 @@ export default function CampusMap({
             type="button"
             className="door-prompt"
             tabIndex={-1}
-            style={{ left: nearBuilding.door.x * scale, top: (nearBuilding.door.y - 28) * scale }}
+            // Above the head of a player pressed right up against the wall
+            // (feet at the wall's base + 4, sprite 24 tall), so it never
+            // covers them.
+            style={{ left: nearBuilding.door.x * scale, top: (groundY(nearBuilding) - 21) * scale }}
             onClick={() => latest.current.onEnter?.(nearBuilding.location)}
           >
             <kbd className="door-prompt__key">E</kbd> Enter {nearBuilding.name}
