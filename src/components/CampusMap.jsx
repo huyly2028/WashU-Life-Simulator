@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { BUILDINGS, FILLER_BUILDINGS, SCENERY, MAP_WIDTH, MAP_HEIGHT } from '../data/mapLayout.js';
-import { findRoute } from '../data/mapPaths.js';
 import { asset } from '../assets.js';
 import { centeredOn, clampCamera, easeToward } from '../game/camera.js';
 import { createAutoWalk, sampleAutoWalk } from '../game/autoWalk.js';
@@ -15,6 +14,7 @@ import {
 } from '../game/movement.js';
 import { isEnterKey, isNativeControl, moveDirectionOf } from '../game/controls.js';
 import { canMove } from '../game/collision.js';
+import { routeFrom } from '../game/route.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
 import PlayerToken, { FRAME_H, paintPlayer } from './PlayerToken.jsx';
@@ -183,7 +183,9 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
       const L = latest.current;
       const p = playerRef.current;
 
-      // 1. Move the player.
+      // 1. Move the player. Any movement key cancels a click-to-travel
+      //    walk; the player just stops where they are and takes over.
+      if (autoRef.current && heldRef.current.size) autoRef.current = null;
       const walk = autoRef.current;
       if (walk) {
         walk.elapsed += dt;
@@ -332,7 +334,7 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
     setHover((h) => ({ ...h, pointer: null })); // the map is about to move under the cursor
     freeCamRef.current = false;
     lookRef.current = null;
-    const route = findRoute(L.location, locationId);
+    const route = routeFrom(playerRef.current, locationId);
     if (L.reducedMotion || route.length < 2) {
       const at = sampleAutoWalk(createAutoWalk(route, locationId));
       Object.assign(playerRef.current, { x: at.x, y: at.y, frame: 0 }, at.dir && { dir: at.dir });
