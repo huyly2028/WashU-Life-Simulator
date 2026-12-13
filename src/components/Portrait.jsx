@@ -27,3 +27,18 @@ export default function Portrait({ npcId, expression = 'neutral', size }) {
     />
   );
 }
+
+/**
+ * A tiny face for lists and map arrows: a 32x32 crop of the neutral frame at
+ * 1x (whole pixels, no scaling), centered on the face.
+ */
+export function MiniPortrait({ npcId }) {
+  const npc = NPCS[npcId];
+  return (
+    <span
+      className="mini-portrait"
+      style={{ backgroundImage: `url(${asset(`portraits/${npc?.portrait ?? npcId}.png`)})` }}
+      aria-hidden="true"
+    />
+  );
+}

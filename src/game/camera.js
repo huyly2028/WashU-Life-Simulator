@@ -3,7 +3,7 @@
 //
 // The camera position is the top-left corner of the visible area, in screen
 // px of the scaled map. `view` describes the viewport:
-//   { scale, w, h, worldW, worldH, insets: { top, right, bottom, left } }
+//   { scale, w, h, worldW, worldH, insets: { top, right, bottom, left }, cover }
 // `insets` is how much of the screen the HUD and the open panel cover.
 // "Centered" means centered in the uncovered area, and the camera may push
 // the map past its edge by up to that inset, so nothing on the map is ever
@@ -26,12 +26,29 @@ export function clampCamera(x, y, view) {
   return { x: axis(x, w, worldW, i.left, i.right), y: axis(y, h, worldH, i.top, i.bottom) };
 }
 
+// How far right of a covering panel a point is kept (screen px): room for a
+// sprite and a little air.
+const COVER_GAP = 40;
+
 // Camera position that puts a map point in the middle of the uncovered view.
+// `view.cover` (optional) is a panel in the top-left corner that doesn't
+// span the whole side (the Today list), as { right, top, bottom } in screen
+// px: if the point would end up under it, the camera slides so the point
+// sits just right of it, even past the map's edge. Otherwise the map keeps
+// its usual edges.
 export function centeredOn(point, view) {
-  const { scale, w, h, insets: i } = view;
+  const { scale, w, h, insets: i, cover } = view;
   const cx = i.left + (w - i.left - i.right) / 2;
   const cy = i.top + (h - i.top - i.bottom) / 2;
-  return clampCamera(point.x * scale - cx, point.y * scale - cy, view);
+  const cam = clampCamera(point.x * scale - cx, point.y * scale - cy, view);
+  if (cover) {
+    const sx = point.x * scale - cam.x;
+    const sy = point.y * scale - cam.y;
+    if (sy > cover.top - COVER_GAP && sy < cover.bottom + COVER_GAP && sx < cover.right + COVER_GAP) {
+      cam.x = point.x * scale - (cover.right + COVER_GAP);
+    }
+  }
+  return cam;
 }
 
 // Move `cam` (mutated) part of the way toward `target` for a frame of dt ms.

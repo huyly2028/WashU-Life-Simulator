@@ -1,0 +1,168 @@
+/* "Today" list under the clock. */
+.today {
+  padding: 0;
+}
+
+.today__header {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  border: 0;
+  background: transparent;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  text-align: left;
+  color: var(--ink-900);
+  cursor: pointer;
+}
+.today__header:hover {
+  background: var(--cream-100);
+}
+
+.today__title {
+  flex: 1;
+  font-weight: 600;
+  color: var(--green-700);
+}
+.today__title.is-flash {
+  color: var(--green-700);
+  animation: today-flash var(--dur-slow) steps(3, end) both;
+}
+@keyframes today-flash {
+  from {
+    opacity: 0;
+  }
+}
+
+/* Items left, while collapsed. */
+.today__badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 20px;
+  height: 20px;
+  padding: 0 var(--space-1);
+  background: var(--red-700);
+  color: var(--cream-50);
+  font-size: var(--text-xs);
+  border: var(--px) solid var(--ink-900);
+}
+
+.today__key {
+  display: inline-grid;
+  place-items: center;
+  width: 18px;
+  height: 18px;
+  background: var(--surface-sunken);
+  border: 1px solid var(--cream-500);
+  font-family: var(--font-display);
+  font-size: 11px;
+  color: var(--text-muted);
+}
+
+/* A pixel chevron: points down when open, right when collapsed. */
+.today__chevron {
+  width: 8px;
+  height: 8px;
+  border-right: var(--px) solid var(--ink-700);
+  border-bottom: var(--px) solid var(--ink-700);
+  transform: translateY(-2px) rotate(45deg);
+  transition: transform var(--dur-fast) var(--ease-out);
+}
+.today.is-collapsed .today__chevron {
+  transform: rotate(-45deg);
+}
+
+.today__list {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0;
+  padding: 0 var(--space-2) var(--space-2);
+  list-style: none;
+}
+
+.today__item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: var(--px) solid transparent;
+  background: transparent;
+  text-align: left;
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    opacity var(--dur-med) var(--ease-out);
+}
+.today__item:hover,
+.today__item:focus-visible {
+  background: var(--cream-100);
+  border-color: var(--cream-300);
+}
+.today__item.is-done {
+  opacity: 0.5;
+}
+
+.today__icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 32px;
+  height: 32px;
+}
+.today__icon img {
+  image-rendering: pixelated;
+}
+.today__icon--alert {
+  width: 28px;
+  height: 28px;
+  margin: 2px;
+  background: var(--cream-50);
+  border: var(--px) solid var(--ink-900);
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--red-700);
+}
+
+.today__text {
+  display: grid;
+  flex: 1;
+  min-width: 0;
+}
+.today__main {
+  font-size: var(--text-md);
+  line-height: 1;
+}
+.today__sub {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.today__check {
+  flex: none;
+  font-family: var(--font-display);
+  font-weight: 700;
+  color: var(--green-700);
+}
+
+@media (max-width: 720px) {
+  .today__main {
+    font-size: var(--text-sm);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .today__title.is-flash {
+    animation: none;
+  }
+}
+
+/* No keyboard on touch screens: no J hint. */
+@media (hover: none) and (pointer: coarse) {
+  .today__key {
+    display: none;
+  }
+}

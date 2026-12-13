@@ -159,6 +159,36 @@ export function waitingEncounters(state) {
   return random && isEligible(state, random) ? [...scheduled, random] : scheduled;
 }
 
+/**
+ * Today's talks for the Today list: one entry per NPC who has (or had) an
+ * encounter waiting at a building today, { npcId, location, done }. An NPC
+ * is done once every one of their talks today is resolved. Start-of-day
+ * encounters aren't included (they play by themselves), and neither is an
+ * encounter that never became available (e.g. the Valentine's ask that lost).
+ */
+export function todaysTalks(state) {
+  const day = todayId(state);
+  if (!day) return [];
+  const pending = waitingEncounters(state).filter((e) => e.npc);
+  const resolved = ENCOUNTERS.filter(
+    (e) =>
+      e.npc &&
+      e.location !== null &&
+      (e.day === day || e.id === state.randomEncounter) &&
+      state.seenEncounters.includes(e.id),
+  );
+  // In data order, so a line keeps its place when it's checked off.
+  const all = [...pending, ...resolved].sort((a, b) => ENCOUNTERS.indexOf(a) - ENCOUNTERS.indexOf(b));
+  const byNpc = new Map();
+  for (const e of all) {
+    const isPending = pending.includes(e);
+    const entry = byNpc.get(e.npc);
+    if (!entry) byNpc.set(e.npc, { npcId: e.npc, location: e.location, done: !isPending });
+    else if (isPending) Object.assign(entry, { location: e.location, done: false });
+  }
+  return [...byNpc.values()];
+}
+
 // ---- Random pool -------------------------------------------------------------
 
 // Random-pool encounters: not on the calendar and not triggered. Each plays

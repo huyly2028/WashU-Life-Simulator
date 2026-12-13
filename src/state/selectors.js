@@ -2,6 +2,8 @@ import { STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
 import { LOCATIONS } from '../data/locations.js';
 import { CALENDAR } from '../data/calendar.js';
 import { BUILDINGS } from '../data/mapLayout.js';
+import { DAY_GOALS } from '../data/endings.js';
+import { todaysTalks } from './story.js';
 import {
   ENDING_BURNOUT_AT,
   ENDING_EVERYTHING_ENERGY_BELOW,
@@ -127,6 +129,43 @@ export function sleepOutcome(state) {
       physical: -NIGHTLY_DRAIN,
     },
   };
+}
+
+// ---- Today list -------------------------------------------------------------
+
+// Today's optional goal (data/endings.js DAY_GOALS): { text, location, reward }.
+export const dailyGoal = (state) => DAY_GOALS[CALENDAR[state.dayIndex]?.id] ?? null;
+
+// Whether doing an action at `locationId` right now completes today's goal
+// (any action there counts; it only completes once a day).
+export function completesGoal(state, locationId) {
+  const goal = dailyGoal(state);
+  return Boolean(goal && !state.goalDone && goal.location === locationId);
+}
+
+// Club and chapter events required today. Obligation days arrive with clubs
+// in Phase 4; until then there are none. Items: { key, label, location, done }.
+const todaysObligations = () => [];
+
+/**
+ * The Today panel, derived entirely from game state (only goalDone is
+ * stored). Items in order: people who want to talk (one per NPC with a "!"
+ * today), required obligations, then the daily goal. Each item:
+ *   { key, kind: 'person' | 'obligation' | 'goal', location, done,
+ *     npcId (person), label (obligation), text and reward (goal) }
+ * Plus `remaining` (unfinished items) and `allDone`.
+ */
+export function selectTodayList(state) {
+  const people = todaysTalks(state).map((t) => ({ key: `person:${t.npcId}`, kind: 'person', ...t }));
+  const obligations = todaysObligations(state).map((o) => ({ ...o, key: `obligation:${o.key}`, kind: 'obligation' }));
+  const goal = dailyGoal(state);
+  const items = [
+    ...people,
+    ...obligations,
+    ...(goal ? [{ key: 'goal', kind: 'goal', location: goal.location, text: goal.text, reward: goal.reward, done: Boolean(state.goalDone) }] : []),
+  ];
+  const remaining = items.filter((i) => !i.done).length;
+  return { items, remaining, allDone: items.length > 0 && remaining === 0 };
 }
 
 /**

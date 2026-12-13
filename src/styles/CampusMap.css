@@ -372,3 +372,88 @@
     animation: none;
   }
 }
+
+/* Pulsing marker where a Today item points (2 s). */
+.map-ping {
+  position: absolute;
+  z-index: 9000;
+  width: calc(var(--s) * 20);
+  height: calc(var(--s) * 20);
+  margin: calc(var(--s) * -10) 0 0 calc(var(--s) * -10);
+  border: var(--s) solid var(--gold-300);
+  box-shadow:
+    0 0 0 var(--s) var(--ink-900),
+    inset 0 0 0 var(--s) var(--ink-900);
+  pointer-events: none;
+  animation: map-ping 667ms steps(4, end) 3;
+}
+@keyframes map-ping {
+  from {
+    transform: scale(0.4);
+    opacity: 1;
+  }
+  to {
+    transform: scale(1.4);
+    opacity: 0;
+  }
+}
+
+/* Arrows at the screen edge toward off-screen talks (with a mini
+   portrait) and obligations ("!"). */
+.edge-arrows {
+  position: absolute;
+  inset: 0;
+  z-index: 5; /* over the map, under the HUD and panels */
+  pointer-events: none;
+}
+.edge-arrow {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: none; /* until the loop places it */
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  background: var(--cream-50);
+  border: var(--px) solid var(--ink-900);
+  box-shadow: var(--shadow-hard);
+  animation: edge-arrow-bob 1s steps(2, end) infinite;
+}
+.edge-arrow[style*='translate'] {
+  display: grid;
+}
+.edge-arrow .mini-portrait {
+  border: 0;
+}
+.edge-arrow__alert {
+  font-family: var(--font-display);
+  font-weight: 700;
+  font-size: var(--text-lg);
+  color: var(--red-700);
+}
+/* The tip: a small triangle on the side facing the target. */
+.edge-arrow__tip {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  margin: -7px 0 0 -6px;
+  border-top: 7px solid transparent;
+  border-bottom: 7px solid transparent;
+  border-left: 10px solid var(--ink-900);
+  transform: rotate(var(--angle, 0rad)) translateX(26px);
+  transform-origin: 6px 7px;
+}
+@keyframes edge-arrow-bob {
+  50% {
+    margin-top: -2px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-ping,
+  .edge-arrow {
+    animation: none;
+  }
+}

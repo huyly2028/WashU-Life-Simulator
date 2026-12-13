@@ -2,7 +2,7 @@ import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
 import { DAY_START_HOUR, ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL, STANDING_START } from '../data/rules.js';
 import { CALENDAR } from '../data/calendar.js';
 import { LOCATIONS } from '../data/locations.js';
-import { actionBlocker, actionEffects, sleepOutcome } from './selectors.js';
+import { actionBlocker, actionEffects, completesGoal, dailyGoal, sleepOutcome } from './selectors.js';
 import { EVENT_BY_ID, canFireEvent } from './events.js';
 import {
   ENCOUNTER_BY_ID,
@@ -42,6 +42,7 @@ export function createInitialState() {
     flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
     randomEncounter: null, // today's random-pool encounter id (or null)
+    goalDone: false, // today's daily goal (DAY_GOALS) is done; reset each morning
     oncePer: {}, // encounter id -> semester it last played (oncePer: 'semester')
     firedEvents: [], // surprise event ids that have happened (each fires once)
     eventDay: -1, // dayIndex of the last surprise event (max one per day)
@@ -58,7 +59,7 @@ export function startDay(state, rolls = {}) {
   if (next.romance && CALENDAR[next.dayIndex]?.semester === 'spring') {
     next = { ...next, stats: applyEffects(next.stats, { mental: ROMANCE_SPRING_MENTAL }) };
   }
-  next = { ...next, morningQueue: morningEncounterIds(next) };
+  next = { ...next, morningQueue: morningEncounterIds(next), goalDone: false };
   return { ...next, randomEncounter: rollRandomEncounter(next, rolls.randomChance, rolls.randomPick) };
 }
 
@@ -91,11 +92,16 @@ export function gameReducer(state, action) {
     case 'DO_ACTION': {
       const chosen = LOCATIONS[state.location]?.actions.find((a) => a.id === action.actionId);
       if (!chosen || actionBlocker(state, chosen)) return state;
+      // Any action at today's goal location completes the goal: its reward
+      // is added once, on top of the action's own effects.
+      const goal = completesGoal(state, state.location) ? dailyGoal(state) : null;
+      const stats = applyEffects(state.stats, actionEffects(state, chosen, action.weather).effects);
       return {
         ...state,
-        stats: applyEffects(state.stats, actionEffects(state, chosen, action.weather).effects),
+        stats: goal ? applyEffects(stats, goal.reward) : stats,
         hour: state.hour + chosen.hours,
         actionsLeft: state.actionsLeft - 1,
+        goalDone: state.goalDone || Boolean(goal),
       };
     }
 

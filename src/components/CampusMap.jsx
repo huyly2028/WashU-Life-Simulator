@@ -22,6 +22,7 @@ import GroundCanvas from './GroundCanvas.jsx';
 import PlayerToken, { FRAME_H, paintPlayer } from './PlayerToken.jsx';
 import NpcToken, { npcFacing } from './NpcToken.jsx';
 import AmbientStudents from './AmbientStudents.jsx';
+import { MiniPortrait } from './Portrait.jsx';
 import '../styles/CampusMap.css';
 
 // Whole-number map scale: 2x normally, 3x on very wide screens. Never fractional.
@@ -49,6 +50,9 @@ const FRAME_MS = 125; // 8 fps
 const IDLE_FACINGS = ['down', 'down', 'left', 'right'];
 const BARK_MS = 3200; // how long a speech bubble stays up
 const UNLOCK_MS = 1600; // the pop-and-sparkle when a building unlocks
+const PING_MS = 2000; // the pulsing marker after a Today item is clicked
+const ARROW_HALF = 20; // edge arrows are 40px across (screen px)
+const ARROW_MARGIN = 10; // gap between an arrow and the screen edge
 
 // A press that moves farther than this (screen px) is a drag, not a click.
 const DRAG_THRESHOLD = 5;
@@ -116,6 +120,16 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  *   facingNpc        npc id to turn toward the player (their dialogue is open)
  *   crowd            how many ambient students are out (game/crowd.js
  *                    crowdSize); a new crowd each day (spawnKey)
+ *   focusRequest     { key, x, y, walk }: pan the camera to (x, y) in map px
+ *                    and pulse a marker there; `walk` (optional, touch) is
+ *                    { kind: 'enter', location } or { kind: 'talk', npcId }
+ *   edgeTargets      [{ key, x, y, npcId }]: things to point at with an arrow
+ *                    at the screen edge while they're off screen (the NPC's
+ *                    mini portrait, or "!" without an npcId)
+ *   coverRef         ref to a panel over the top-left of the map that doesn't
+ *                    span the whole side (the Today list): the camera keeps
+ *                    what it follows out from under it, and arrows step
+ *                    around it
  *   onWalkStart      called when the player sets off for another building
  *   onEnter          called with a location id when the player enters a
  *                    building (E/Enter/Space at its door, a click on the
@@ -134,6 +148,9 @@ export default function CampusMap({
   bark = null,
   facingNpc = null,
   crowd = 0,
+  focusRequest = null,
+  edgeTargets = [],
+  coverRef = null,
   onWalkStart,
   onEnter,
   onTalk,
@@ -172,6 +189,7 @@ export default function CampusMap({
   const nearRef = useRef(null); // what E would act on: { kind: 'door' | 'npc', ... } or null
   const npcElsRef = useRef(new Map()); // npc id -> their button element
   const npcFaceRef = useRef({}); // npc id -> { dir, next }: idle facing and when to turn next
+  const arrowElsRef = useRef(new Map()); // edge target key -> its arrow element
 
   // The prompt ("E Enter Olin Library" / "E Talk to Poppy") re-renders only
   // when the nearest door or NPC changes, not every frame.
@@ -185,6 +203,8 @@ export default function CampusMap({
     interactive: BUILDINGS.filter((b) => interactiveIds.includes(b.id)),
     npcs,
     facingNpc,
+    edgeTargets,
+    coverRef,
     onWalkStart,
     onEnter,
     onTalk,
@@ -292,6 +312,7 @@ export default function CampusMap({
 
       // 2. Move the camera: centered on the player (or on whatever the
       //    keyboard focused), trailing a little, clamped to the map.
+      L.view.cover = coverRect(L.coverRef?.current, viewportRef.current);
       if (L.view.w) {
         const cam = camRef.current;
         if (!freeCamRef.current) {
@@ -316,6 +337,9 @@ export default function CampusMap({
         }
       }
       if (playerElRef.current) paintPlayer(playerElRef.current, p, L.view.scale);
+
+      // 4. Edge arrows toward off-screen targets.
+      if (L.edgeTargets.length && L.view.w) paintEdgeArrows(L, camRef.current, arrowElsRef.current);
 
       raf = requestAnimationFrame(frame);
     };
@@ -348,9 +372,9 @@ export default function CampusMap({
       if (!dir || e.metaKey || e.ctrlKey || e.altKey) return;
       held.add(dir);
       // Walking off drops focus from a building button (it gets focus back
-      // when its panel closes), so Enter at the next door enters that door
-      // instead of pressing the old building's button.
-      if (document.activeElement?.matches('.building, .npc')) document.activeElement.blur();
+      // when its panel closes) or a Today item, so Enter at the next door
+      // enters that door instead of pressing the old button.
+      if (document.activeElement?.matches('.building, .npc, .today__item, .today__header')) document.activeElement.blur();
     };
     const onKeyUp = (e) => {
       runRef.current = e.shiftKey;
@@ -479,6 +503,25 @@ export default function CampusMap({
       window.removeEventListener('click', onClick, true);
     };
   }, []);
+
+  // ---- Today list: pan to a place, pulse a marker, walk there on touch ----
+  const [ping, setPing] = useState(null);
+  useEffect(() => {
+    if (!focusRequest) return;
+    const { x, y, walk } = focusRequest;
+    if (walk) {
+      if (walk.kind === 'talk') handleActivateNpc(walk.npcId);
+      else handleActivate(walk.location);
+    } else {
+      lookRef.current = { x, y };
+      freeCamRef.current = false;
+    }
+    setPing({ x, y, key: focusRequest.key });
+    const t = setTimeout(() => setPing(null), PING_MS);
+    return () => clearTimeout(t);
+    // Only when a new request comes in.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [focusRequest?.key]);
 
   // ---- Drag (mouse or touch) to look around ------------------------------
   const dragRef = useRef(null);
@@ -665,6 +708,9 @@ export default function CampusMap({
         })}
         <AmbientStudents count={crowd} crowdKey={spawnKey} scale={scale} reducedMotion={reducedMotion} />
         <PlayerToken player={playerRef.current} scale={scale} ref={playerElRef} />
+        {ping && (
+          <span key={ping.key} className="map-ping" aria-hidden="true" style={{ left: ping.x * scale, top: ping.y * scale }} />
+        )}
         {nearBuilding && (
           // Also a button, so touch players can tap it to go in.
           <button
@@ -702,6 +748,84 @@ export default function CampusMap({
           </div>
         )}
       </div>
+      {/* Arrows at the screen edge toward off-screen talks and obligations.
+          Positioned by the loop; hidden until it places them. */}
+      <div className="edge-arrows" aria-hidden="true">
+        {edgeTargets.map((t) => (
+          <div
+            key={t.key}
+            className="edge-arrow"
+            ref={(el) => (el ? arrowElsRef.current.set(t.key, el) : arrowElsRef.current.delete(t.key))}
+          >
+            <span className="edge-arrow__tip" />
+            {t.npcId ? <MiniPortrait npcId={t.npcId} /> : <span className="edge-arrow__alert">!</span>}
+          </div>
+        ))}
+      </div>
     </div>
   );
+}
+
+// A covering panel's box in viewport px, or null.
+function coverRect(el, viewportEl) {
+  if (!el || !viewportEl) return null;
+  const a = el.getBoundingClientRect();
+  const v = viewportEl.getBoundingClientRect();
+  return { left: a.left - v.left, top: a.top - v.top, right: a.right - v.left, bottom: a.bottom - v.top };
+}
+
+/**
+ * Places each edge arrow (screen px, relative to the viewport). A target
+ * inside the visible area (the viewport minus the HUD insets) hides its
+ * arrow. Otherwise the arrow sits where the line from the middle of the
+ * visible area to the target crosses its edge, its tip turned toward the
+ * target, and nudged along the edge if it would land under the Today panel.
+ */
+function paintEdgeArrows(L, cam, els) {
+  const { scale: s, w, h, insets } = L.view;
+  const inset = ARROW_HALF + ARROW_MARGIN;
+  const box = { l: insets.left, t: insets.top, r: w - insets.right, b: h - insets.bottom };
+  const edge = { l: box.l + inset, t: box.t + inset, r: box.r - inset, b: box.b - inset };
+  const c = { x: (edge.l + edge.r) / 2, y: (edge.t + edge.b) / 2 };
+
+  const cover = L.view.cover;
+  const avoid = cover && { l: cover.left - inset, t: cover.top - inset, r: cover.right + inset, b: cover.bottom + inset };
+
+  const placed = []; // arrows already placed this frame, to keep them apart
+  for (const t of L.edgeTargets) {
+    const el = els.get(t.key);
+    if (!el) continue;
+    const tx = t.x * s - cam.x;
+    const ty = t.y * s - cam.y;
+    if (tx >= box.l && tx <= box.r && ty >= box.t && ty <= box.b) {
+      if (el.style.display !== 'none') el.style.display = 'none';
+      continue;
+    }
+    const dx = tx - c.x;
+    const dy = ty - c.y;
+    const k = Math.min(
+      dx > 0 ? (edge.r - c.x) / dx : dx < 0 ? (edge.l - c.x) / dx : Infinity,
+      dy > 0 ? (edge.b - c.y) / dy : dy < 0 ? (edge.t - c.y) / dy : Infinity,
+    );
+    let x = c.x + dx * k;
+    let y = c.y + dy * k;
+    if (avoid && x > avoid.l && x < avoid.r && y > avoid.t && y < avoid.b) {
+      // On the left edge: slide down below the panel; on the top edge: slide
+      // right of it.
+      if (x - edge.l < y - edge.t) y = Math.min(edge.b, avoid.b);
+      else x = Math.min(edge.r, avoid.r);
+    }
+    // Two targets in the same direction (two NPCs at one door): step the
+    // later arrow along its edge until they don't overlap.
+    const onSide = x <= edge.l + 0.5 || x >= edge.r - 0.5;
+    for (let tries = 0; tries < 6 && placed.some((p) => Math.abs(p.x - x) < 2 * ARROW_HALF + 4 && Math.abs(p.y - y) < 2 * ARROW_HALF + 4); tries++) {
+      if (onSide) y = y + 2 * ARROW_HALF + 4 > edge.b ? y - 2 * ARROW_HALF - 4 : y + 2 * ARROW_HALF + 4;
+      else x = x + 2 * ARROW_HALF + 4 > edge.r ? x - 2 * ARROW_HALF - 4 : x + 2 * ARROW_HALF + 4;
+    }
+    placed.push({ x, y });
+    const angle = Math.atan2(ty - y, tx - x);
+    el.style.display = '';
+    el.style.transform = `translate(${Math.round(x - ARROW_HALF)}px, ${Math.round(y - ARROW_HALF)}px)`;
+    el.style.setProperty('--angle', `${angle}rad`);
+  }
 }

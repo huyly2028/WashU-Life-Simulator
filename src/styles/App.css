@@ -27,6 +27,13 @@
   padding: var(--space-3);
 }
 
+/* Clock with the Today list under it. */
+.hud__col {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
 @media (max-width: 720px) {
   .hud {
     top: var(--space-2);
@@ -41,6 +48,13 @@
   }
   .hud__card {
     padding: var(--space-2);
+  }
+  /* Phones: clock, stats, then Today, all full width. */
+  .hud__col {
+    display: contents;
+  }
+  .hud__today {
+    order: 3;
   }
   .hud .stat-bars {
     grid-template-columns: 1fr 1fr;

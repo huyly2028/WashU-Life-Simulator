@@ -1,7 +1,16 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { gameReducer } from './state/gameReducer.js';
 import { createStartState } from './state/debugStart.js';
-import { currentDay, isBuildingInteractive, isDayOver, locationActions, sleepOutcome } from './state/selectors.js';
+import {
+  completesGoal,
+  currentDay,
+  dailyGoal,
+  isBuildingInteractive,
+  isDayOver,
+  locationActions,
+  selectTodayList,
+  sleepOutcome,
+} from './state/selectors.js';
 import { BUILDINGS } from './data/mapLayout.js';
 import {
   ENCOUNTER_BY_ID,
@@ -20,6 +29,7 @@ import { SURPRISE_EVENT_CHANCE } from './data/rules.js';
 import { describeWeather, fetchYearWeather } from './api/weather.js';
 import { placeNpcs } from './game/npcPlacement.js';
 import { crowdSize } from './game/crowd.js';
+import { isTextField, isTouchOnly } from './game/controls.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
 import ClockHUD from './components/ClockHUD.jsx';
@@ -30,6 +40,7 @@ import ControlsHint from './components/ControlsHint.jsx';
 import DialogueModal from './components/DialogueModal.jsx';
 import ActionResult from './components/ActionResult.jsx';
 import DayTransition from './components/DayTransition.jsx';
+import TodayPanel from './components/TodayPanel.jsx';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -69,12 +80,22 @@ export default function App() {
   }, [actionResult]);
 
   // Tell the camera how much of the screen the HUD and the panel cover, so
-  // the player and buildings are never hidden underneath them.
+  // the player and buildings are never hidden underneath them. On wide
+  // screens: the clock row along the top and the location panel on the
+  // right (the Today list under the clock is handled by the map as a
+  // `coverRef`). On phones the HUD spans the top and the panel is a bottom
+  // sheet.
   const [hudRef, hudSize] = useElementSize();
+  const [clockRef, clockSize] = useElementSize();
   const [panelRef, panelSize] = useElementSize();
+  // The Today panel: the camera keeps the player out from under it and the
+  // edge arrows step around it (wide screens only; on phones it's part of
+  // the HUD across the top).
+  const todayElRef = useRef(null);
   const narrow = window.matchMedia(NARROW).matches;
+  const hudBottom = narrow ? hudSize.height : clockSize.height;
   const insets = {
-    top: hudSize.height ? hudSize.height + HUD_MARGIN : 0,
+    top: hudBottom ? hudBottom + HUD_MARGIN : 0,
     right: !narrow && panelSize.width ? panelSize.width + HUD_MARGIN : 0,
     bottom: narrow ? panelSize.height : 0,
     left: 0,
@@ -141,6 +162,78 @@ export default function App() {
     : [];
   // Buildings with something waiting inside and nobody outside get the "!".
   const markedLocations = [...new Set(waiting.filter((e) => !npcWaitsOutside(e)).map((e) => e.location))];
+
+  // ---- Today list -----------------------------------------------------------
+  // Derived from game state (selectTodayList). Hidden whenever something
+  // covers the map: modals, the day card, the end-of-day card, the ending.
+  const today = day ? selectTodayList(state) : null;
+  const showToday = Boolean(today) && !dialogue && !showDayCard && !dayOver && !endingEarly;
+  // Collapsed or not, remembered for this browser session only (phones
+  // start collapsed so the map has room).
+  const [todayCollapsed, setTodayCollapsed] = useState(() => {
+    try {
+      const saved = sessionStorage.getItem('washu-today-collapsed');
+      if (saved !== null) return saved === '1';
+    } catch {
+      /* storage unavailable: just use the default */
+    }
+    return narrow;
+  });
+  const toggleToday = () =>
+    setTodayCollapsed((c) => {
+      try {
+        sessionStorage.setItem('washu-today-collapsed', c ? '0' : '1');
+      } catch {
+        /* storage unavailable: still toggles for now */
+      }
+      return !c;
+    });
+  // J collapses and expands it while it's showing.
+  useEffect(() => {
+    if (!showToday) return;
+    const onKey = (e) => {
+      if (e.key.toLowerCase() !== 'j' || e.repeat || e.metaKey || e.ctrlKey || e.altKey || isTextField(e.target)) return;
+      e.preventDefault();
+      toggleToday();
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  });
+  // "All done for today ✓" for a few seconds, once a day, when the player
+  // can see it (the last item is often finished inside a dialogue).
+  const [doneFlash, setDoneFlash] = useState({ dayIndex: -1, on: false });
+  useEffect(() => {
+    if (!showToday || !today.allDone || doneFlash.dayIndex === state.dayIndex) return;
+    setDoneFlash({ dayIndex: state.dayIndex, on: true });
+    const t = setTimeout(() => setDoneFlash((f) => ({ ...f, on: false })), 4000);
+    return () => clearTimeout(t);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [showToday, today?.allDone, state.dayIndex]);
+
+  // Where a Today item is on the map: the NPC standing outside, or the
+  // building (its middle). `walk` is how to get there by auto-walk.
+  const buildingCenter = (location) => {
+    const b = BUILDINGS.find((x) => x.location === location);
+    return { x: b.x + b.w / 2, y: b.bottom - b.h / 2 };
+  };
+  const placeOf = (item) => {
+    const n = item.kind === 'person' && npcsOnMap.find((x) => x.npcId === item.npcId);
+    if (n) return { x: n.x, y: n.y - 12, walk: { kind: 'talk', npcId: item.npcId } };
+    return { ...buildingCenter(item.location), walk: { kind: 'enter', location: item.location } };
+  };
+  // Clicking an item pans there (and pulses a marker); on touch it also
+  // walks there, unless the item is done.
+  const [focusRequest, setFocusRequest] = useState(null);
+  const handleTodaySelect = (item) => {
+    const { x, y, walk } = placeOf(item);
+    setFocusRequest({ key: Date.now(), x, y, walk: isTouchOnly() && !item.done ? walk : null });
+  };
+  // Arrows at the screen edge for unfinished talks and obligations.
+  const edgeTargets = showToday
+    ? today.items
+        .filter((i) => !i.done && i.kind !== 'goal')
+        .map((i) => ({ key: i.key, npcId: i.kind === 'person' ? i.npcId : null, ...placeOf(i) }))
+    : [];
 
   // Start an encounter. An NPC whose talk it is stays put for the rest of
   // the day.
@@ -218,10 +311,15 @@ export default function App() {
   // reducer never uses randomness).
   const handleChoose = (actionId) => {
     const action = locationActions(state, openLocation, weather).find((a) => a.id === actionId);
+    // Any action at the goal's location also completes today's goal.
+    const goal = completesGoal(state, openLocation) ? dailyGoal(state) : null;
     dispatch({ type: 'DO_ACTION', actionId, weather });
     closePanel();
-    if (action?.result || action?.notes.length) {
-      setActionResult({ key: Date.now(), label: action.label, text: action.result, notes: action.notes, effects: action.effects });
+    if (action && (action.result || action.notes.length || goal)) {
+      const effects = { ...action.effects };
+      for (const [stat, v] of Object.entries(goal?.reward ?? {})) effects[stat] = (effects[stat] ?? 0) + v;
+      const notes = goal ? [...action.notes, `Goal done: ${goal.text}`] : action.notes;
+      setActionResult({ key: Date.now(), label: action.label, text: action.result, notes, effects });
     }
     const event = rollSurpriseEvent(state, openLocation, weather, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
     if (event) setDialogue({ event: event.id, location: openLocation, weather });
@@ -280,6 +378,9 @@ export default function App() {
         bark={bark}
         facingNpc={dialogue?.npc ?? null}
         crowd={day ? crowdSize({ dayIndex: state.dayIndex, dayId: day.id, hour: state.hour, snow: weather.snow }) : 0}
+        focusRequest={focusRequest}
+        edgeTargets={edgeTargets}
+        coverRef={narrow ? null : todayElRef}
         onWalkStart={() => setOpenLocation(null)}
         onEnter={handleEnter}
         onTalk={handleTalk}
@@ -287,24 +388,39 @@ export default function App() {
 
       {/* HUD floats over the map; pointer events pass through the gaps. */}
       <div className="hud" ref={hudRef}>
-        {day && (
-          <ClockHUD
-            day={day}
-            dayIndex={state.dayIndex}
-            hour={state.hour}
-            actionsLeft={state.actionsLeft}
-            weather={weather}
-          >
-            <button
-              type="button"
-              className="pixel-button pixel-button--quiet clock__end"
-              onClick={handleCallItANight}
-              disabled={dayOver}
-            >
-              Call it a night
-            </button>
-          </ClockHUD>
-        )}
+        <div className="hud__col">
+          {day && (
+            <div ref={clockRef}>
+              <ClockHUD
+                day={day}
+                dayIndex={state.dayIndex}
+                hour={state.hour}
+                actionsLeft={state.actionsLeft}
+                weather={weather}
+              >
+                <button
+                  type="button"
+                  className="pixel-button pixel-button--quiet clock__end"
+                  onClick={handleCallItANight}
+                  disabled={dayOver}
+                >
+                  Call it a night
+                </button>
+              </ClockHUD>
+            </div>
+          )}
+          {showToday && (
+            <div className="hud__today" ref={todayElRef}>
+              <TodayPanel
+                list={today}
+                collapsed={todayCollapsed}
+                flash={doneFlash.on && doneFlash.dayIndex === state.dayIndex}
+                onToggle={toggleToday}
+                onSelect={handleTodaySelect}
+              />
+            </div>
+          )}
+        </div>
         <section className="panel hud__card" aria-label="Your stats">
           <StatBars stats={state.stats} />
         </section>

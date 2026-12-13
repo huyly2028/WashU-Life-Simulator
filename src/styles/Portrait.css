@@ -36,3 +36,16 @@
     animation: none;
   }
 }
+
+/* 32x32 face crop at 1x (Portrait.jsx MiniPortrait). */
+.mini-portrait {
+  display: block;
+  flex: none;
+  width: 32px;
+  height: 32px;
+  background-repeat: no-repeat;
+  background-size: 192px 64px;
+  background-position: -16px -6px;
+  image-rendering: pixelated;
+  border: var(--px) solid var(--ink-900);
+}

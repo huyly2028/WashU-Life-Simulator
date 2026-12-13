@@ -12,6 +12,11 @@
 //   &flags=huyMovedOut,raRec     story flags
 //   &unlock=studyWithHuy         unlocked actions
 //   &random=luke-pizza           force today's random-pool encounter
+//   &random=none                 ...or none today
+//
+// Two NPCs waiting off-screen (Today list arrows):
+//   ?day=first-day&random=none   Poppy at Sumers and Prof. Hargrove at Olin
+//                                (Luke at Bear's Den is on screen: no arrow)
 //
 // Example: ?day=bid-day&greek=sorority:4
 
@@ -54,5 +59,7 @@ export function createStartState(search = typeof window === 'undefined' ? '' : w
   // Recompute the morning for the day we landed on (rolling the random pool
   // as a real morning would, unless one is asked for).
   const started = startDay(s, { randomChance: Math.random(), randomPick: Math.random() });
-  return params.get('random') ? { ...started, randomEncounter: params.get('random') } : started;
+  const random = params.get('random');
+  if (!random) return started;
+  return { ...started, randomEncounter: random === 'none' ? null : random };
 }
