@@ -13,14 +13,14 @@ export default function App() {
 
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
-  const handleBuildingClick = (locationId) => {
-    dispatch({ type: 'TRAVEL', location: locationId });
+  const handleArrive = (locationId) => {
+    if (locationId !== state.location) dispatch({ type: 'TRAVEL', location: locationId });
   };
 
   return (
     <div className="game">
       <h1 className="visually-hidden">Freshman Year at WashU</h1>
-      <CampusMap location={state.location} interactiveIds={interactiveIds} onBuildingClick={handleBuildingClick} />
+      <CampusMap location={state.location} interactiveIds={interactiveIds} onArrive={handleArrive} />
 
       {/* HUD floats over the map; pointer events pass through the gaps. */}
       <div className="hud">

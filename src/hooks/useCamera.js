@@ -15,7 +15,7 @@ const SMOOTH_MS = 90;
  * Positions are always clamped so the map edge never comes inside the view,
  * and rounded to whole pixels for rendering so the pixel art doesn't shimmer.
  */
-export default function useCamera({ scale, view, worldW, worldH }) {
+export default function useCamera({ scale, view, worldW, worldH, reducedMotion = false }) {
   const [cam, setCam] = useState({ x: 0, y: 0 });
   const camRef = useRef({ x: 0, y: 0 }); // exact (float) position
   const targetRef = useRef(null); // where a glide is heading
@@ -97,10 +97,11 @@ export default function useCamera({ scale, view, worldW, worldH }) {
 
   const glideTo = useCallback(
     (p) => {
+      if (reducedMotion) return jumpTo(p);
       targetRef.current = centeredOn(p);
       ensureLoop();
     },
-    [centeredOn, ensureLoop],
+    [centeredOn, ensureLoop, jumpTo, reducedMotion],
   );
 
   const follow = useCallback(

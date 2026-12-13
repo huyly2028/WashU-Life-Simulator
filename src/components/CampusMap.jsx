@@ -2,6 +2,8 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } fr
 import { BUILDINGS, FILLER_BUILDINGS, SCENERY, MAP_WIDTH, MAP_HEIGHT } from '../data/mapLayout.js';
 import { asset } from '../assets.js';
 import useCamera from '../hooks/useCamera.js';
+import useWalk from '../hooks/useWalk.js';
+import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
 import PlayerToken, { FRAME_H } from './PlayerToken.jsx';
 import '../styles/CampusMap.css';
@@ -66,10 +68,13 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  * Props:
  *   location         where the player is (a location id)
  *   interactiveIds   building ids that are clickable right now
- *   onBuildingClick  called with a location id when a building is chosen
+ *   onWalkStart      called when the player sets off for another building
+ *   onArrive         called with a location id when the player reaches a
+ *                    building (immediately if they're already there)
  */
-export default function CampusMap({ location, interactiveIds, onBuildingClick }) {
+export default function CampusMap({ location, interactiveIds, onWalkStart, onArrive }) {
   const scale = useMapScale();
+  const reducedMotion = usePrefersReducedMotion();
   const viewportRef = useRef(null);
   const [view, setView] = useState({ w: 0, h: 0 });
 
@@ -83,13 +88,17 @@ export default function CampusMap({ location, interactiveIds, onBuildingClick })
     return () => ro.disconnect();
   }, []);
 
-  const player = doorOf(location);
   const worldW = MAP_WIDTH * scale;
   const worldH = MAP_HEIGHT * scale;
-  const camera = useCamera({ scale, view, worldW, worldH });
+  const camera = useCamera({ scale, view, worldW, worldH, reducedMotion });
+  const walk = useWalk({ reducedMotion });
 
+  // While walking the player is wherever the animation says; otherwise
+  // they stand at the door of their current location.
+  const player = walk.walkPos ?? doorOf(location);
   // The point the camera centers on: the middle of the player's body.
-  const playerFocus = { x: player.x, y: player.y - FRAME_H / 2 };
+  const focusOf = (p) => ({ x: p.x, y: p.y - FRAME_H / 2 });
+  const playerFocus = focusOf(player);
 
   // Center on the player at load, and again whenever the scale or the
   // viewport size changes (old pixel positions no longer line up).
@@ -98,8 +107,9 @@ export default function CampusMap({ location, interactiveIds, onBuildingClick })
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [scale, view.w, view.h]);
 
-  // When the location changes (arrival, or waking up back in your room),
-  // ease the camera over to the player.
+  // When the location changes (arriving, or waking up back in your room),
+  // ease the camera over to the player. After a walk the camera is already
+  // following, so this just settles it.
   const firstLocation = useRef(true);
   useEffect(() => {
     if (firstLocation.current) {
@@ -119,8 +129,8 @@ export default function CampusMap({ location, interactiveIds, onBuildingClick })
 
   // Handlers read the latest props through a ref so they never change
   // identity, which keeps the memoized building layer from re-rendering.
-  const latest = useRef({ onBuildingClick });
-  latest.current = { onBuildingClick };
+  const latest = useRef();
+  latest.current = { location, onWalkStart, onArrive, walk, camera };
 
   const handleHover = useCallback(
     (id, isFocus) => {
@@ -133,7 +143,51 @@ export default function CampusMap({ location, interactiveIds, onBuildingClick })
     },
     [camera.glideTo], // eslint-disable-line react-hooks/exhaustive-deps
   );
-  const handleActivate = useCallback((locationId) => latest.current.onBuildingClick?.(locationId), []);
+
+  // Clicking a building: open it if we're there, otherwise walk to it.
+  const handleActivate = useCallback((locationId) => {
+    const { location: here, onWalkStart: started, onArrive: arrived, walk: w, camera: cam } = latest.current;
+    if (w.isWalking()) return;
+    if (locationId === here) {
+      arrived?.(locationId);
+      return;
+    }
+    started?.();
+    setHover((h) => ({ ...h, pointer: null })); // the map is about to move under the cursor
+    w.start(here, locationId, (to) => {
+      cam.stopFollow();
+      arrived?.(to);
+    });
+    // Follow the walker (reads the newest position every frame).
+    if (w.isWalking()) cam.follow(() => focusOf(w.posRef.current ?? doorOf(locationId)));
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Clicking anywhere (or pressing Enter/Space on a button) during a walk
+  // skips to the end. The click that skipped is swallowed so it doesn't
+  // also land on whatever was under the pointer.
+  useEffect(() => {
+    let swallowClick = false;
+    const onPointerDown = (e) => {
+      if (!latest.current.walk.isWalking()) return;
+      e.stopPropagation();
+      swallowClick = true;
+      latest.current.walk.skip();
+    };
+    const onClick = (e) => {
+      const w = latest.current.walk;
+      if (!swallowClick && !w.isWalking()) return;
+      e.stopPropagation();
+      e.preventDefault();
+      swallowClick = false;
+      if (w.isWalking()) w.skip();
+    };
+    window.addEventListener('pointerdown', onPointerDown, true);
+    window.addEventListener('click', onClick, true);
+    return () => {
+      window.removeEventListener('pointerdown', onPointerDown, true);
+      window.removeEventListener('click', onClick, true);
+    };
+  }, []);
 
   // ---- Drag (mouse or touch) to pan --------------------------------------
   const dragRef = useRef(null);
@@ -233,7 +287,7 @@ export default function CampusMap({ location, interactiveIds, onBuildingClick })
       >
         <GroundCanvas scale={scale} />
         {staticLayer}
-        <PlayerToken x={player.x} y={player.y} scale={scale} />
+        <PlayerToken x={player.x} y={player.y} dir={walk.pose.dir} frame={walk.pose.frame} scale={scale} />
         {labelBuilding && (
           <div
             className="building-label"
