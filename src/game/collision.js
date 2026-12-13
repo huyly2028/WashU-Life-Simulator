@@ -35,9 +35,20 @@ const SPRITE_INSETS = {
   frat_house: [2, 2, 1],
 };
 
+/**
+ * The y where a sprite visibly meets the ground: its bottom edge, minus any
+ * empty rows under a building's wall. Used both for collision and for depth
+ * sorting. If buildings sorted by their image's bottom edge instead, a player
+ * standing against the front wall (feet just above that edge) would be drawn
+ * behind the building, with only their feet showing below it.
+ */
+export function groundY(item) {
+  return item.bottom - (SPRITE_INSETS[item.sprite]?.[2] ?? 0);
+}
+
 function footprint(b) {
-  const [left, right, below] = SPRITE_INSETS[b.sprite] ?? [0, 0, 0];
-  const base = b.bottom - below;
+  const [left, right] = SPRITE_INSETS[b.sprite] ?? [0, 0];
+  const base = groundY(b);
   return { x: b.x + left, y: base - FOOTPRINT_H, w: b.w - left - right, h: FOOTPRINT_H };
 }
 

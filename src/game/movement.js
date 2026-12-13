@@ -1,7 +1,7 @@
 // Free walking with the keyboard. Plain functions; the map's animation loop
 // calls them every frame.
 
-export const WALK_SPEED = 64; // map px per second (4 tiles/s)
+export const WALK_SPEED = 80; // map px per second (5 tiles/s)
 export const RUN_MULTIPLIER = 1.6; // while Shift is held
 
 // Held directions ('up', 'down', 'left', 'right') -> a unit vector, so

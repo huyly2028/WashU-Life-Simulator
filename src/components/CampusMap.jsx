@@ -13,7 +13,7 @@ import {
   WALK_SPEED,
 } from '../game/movement.js';
 import { isEnterKey, isNativeControl, isTextField, moveDirectionOf } from '../game/controls.js';
-import { canMove } from '../game/collision.js';
+import { canMove, groundY } from '../game/collision.js';
 import { routeFrom } from '../game/route.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
@@ -54,7 +54,7 @@ function Sprite({ folder, item, scale: s }) {
       draggable="false"
       width={item.w * s}
       height={item.h * s}
-      style={{ left: item.x * s, top: (item.bottom - item.h) * s, zIndex: item.bottom }}
+      style={{ left: item.x * s, top: (item.bottom - item.h) * s, zIndex: groundY(item) }}
     />
   );
 }
@@ -71,7 +71,7 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
       className="building"
       aria-label={b.name}
       data-location={b.location}
-      style={{ left: b.x * s, top: (b.bottom - b.h) * s, width: b.w * s, height: b.h * s, zIndex: b.bottom }}
+      style={{ left: b.x * s, top: (b.bottom - b.h) * s, width: b.w * s, height: b.h * s, zIndex: groundY(b) }}
       onClick={() => onActivate(b.location)}
       onPointerEnter={() => onHover(b.id, false)}
       onPointerLeave={() => onHover(null, false)}
