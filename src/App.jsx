@@ -18,14 +18,14 @@ export default function App() {
       </header>
 
       <main className="app__main">
-        <section className="card hud" aria-labelledby="hud-title">
+        <section className="panel card hud" aria-labelledby="hud-title">
           <h2 id="hud-title" className="card__title">
             How you're doing
           </h2>
           <StatBars stats={state.stats} />
         </section>
 
-        <section className="card map-placeholder" aria-label="Campus map">
+        <section className="panel card map-placeholder" aria-label="Campus map">
           <p>[Campus map goes here]</p>
         </section>
       </main>

@@ -14,21 +14,17 @@ body {
   margin: 0;
   min-height: 100vh;
   background-color: var(--bg);
-  /* Faint paper grain so the background isn't a flat fill */
-  background-image: radial-gradient(rgba(120, 110, 98, 0.07) 1px, transparent 1px);
-  background-size: 6px 6px;
   color: var(--text);
   font-family: var(--font-body);
   font-size: var(--text-md);
-  line-height: 1.5;
-  -webkit-font-smoothing: antialiased;
+  line-height: 1.25;
 }
 
 h1,
 h2,
 h3 {
   font-family: var(--font-display);
-  font-weight: 700;
+  font-weight: 600;
   line-height: 1.1;
   margin: 0;
 }
@@ -38,9 +34,23 @@ button {
   color: inherit;
 }
 
+/* Every sprite and the map canvas stay crisp when scaled. */
+img,
+canvas,
+.pixelated {
+  image-rendering: pixelated;
+}
+
 :focus-visible {
-  outline: 3px solid var(--focus-ring);
-  outline-offset: 2px;
+  outline: var(--px) solid var(--focus-ring);
+  outline-offset: var(--px);
+}
+
+/* Reusable pixel panel: square corners, charcoal border, bevel. */
+.panel {
+  background: var(--surface);
+  border: var(--px) solid var(--border);
+  box-shadow: var(--panel-bevel), var(--shadow-hard);
 }
 
 .visually-hidden {

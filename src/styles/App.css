@@ -8,23 +8,22 @@
   margin-bottom: var(--space-6);
 }
 
-/* Original wordmark: stacked type, no logos or seals. */
+/* Original wordmark: stacked pixel type, no logos or seals. */
 .wordmark {
   margin: 0;
   display: inline-flex;
   flex-direction: column;
   line-height: 1;
+  font-family: var(--font-display);
 }
 .wordmark__small {
-  font-family: var(--font-body);
   font-size: var(--text-sm);
-  font-weight: 700;
-  letter-spacing: 0.18em;
+  font-weight: 600;
+  letter-spacing: 0.12em;
   text-transform: uppercase;
   color: var(--green-700);
 }
 .wordmark__big {
-  font-family: var(--font-display);
   font-size: var(--text-2xl);
   font-weight: 700;
   color: var(--accent);
@@ -38,16 +37,12 @@
 }
 
 .card {
-  background: var(--surface);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  padding: var(--space-6);
+  padding: var(--space-4);
 }
 
 .card__title {
-  font-size: var(--text-lg);
-  margin-bottom: var(--space-4);
+  font-size: var(--text-md);
+  margin-bottom: var(--space-3);
 }
 
 .map-placeholder {
@@ -55,9 +50,6 @@
   display: grid;
   place-items: center;
   color: var(--text-muted);
-  background:
-    repeating-linear-gradient(-45deg, transparent 0 14px, rgba(43, 95, 58, 0.06) 14px 28px),
-    var(--surface);
 }
 
 @media (max-width: 720px) {

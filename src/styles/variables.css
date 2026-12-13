@@ -1,68 +1,82 @@
 /*
- * Design tokens. Every color, font, radius, and timing in the game
- * should come from here so the look stays consistent.
+ * Design tokens. Every color, font, size, and timing in the game comes
+ * from here so the UI and the pixel art stay in one palette.
+ *
+ * Most colors are sampled straight from the sprites in public/assets/
+ * (noted next to each), so panels and buttons look like they belong to
+ * the same world as the map.
  */
 :root {
-  /* Brand palette */
-  --red-900: #5e0b0d;
-  --red-700: #a51417;
-  --red-500: #c93a33;
-  --red-100: #f6dcd6;
-  --green-900: #1a3b24;
-  --green-700: #2b5f3a;
-  --green-500: #4d8a5a;
-  --green-100: #dcebd9;
-  --gold-500: #d9a441;
-  --gold-100: #f8ebc8;
+  /* Brand */
+  --red-900: #702a24; /* dark brick (building shadows) */
+  --red-700: #a51417; /* WashU-like red, also the roof trim */
+  --red-500: #923a2e; /* brick */
+  --red-300: #c87c44; /* warm brick highlight */
+  --green-900: #1c2422; /* darkest foliage */
+  --green-700: #2b5f3a; /* forest green */
+  --green-500: #629648; /* grass tile */
+  --green-300: #8cbf62;
+  --gold-500: #d6a054; /* lit trim */
+  --gold-300: #fcd68c; /* window light */
+  --slate-700: #344056; /* roofs */
+  --slate-300: #789cba; /* window glass */
 
-  /* Neutrals: warm paper and charcoal ink */
-  --cream-50: #fffaf0;
-  --cream-100: #f7f0e1;
-  --cream-200: #eee3cb;
-  --cream-300: #ddcfb1;
-  --ink-900: #2a2622;
-  --ink-700: #4a433b;
-  --ink-500: #786e62;
+  /* Neutrals: limestone cream and the sprite outline charcoal */
+  --cream-50: #fbf6ea;
+  --cream-100: #f0e4ca; /* limestone */
+  --cream-200: #e4d4b2;
+  --cream-300: #d6c4a0; /* limestone shade */
+  --cream-500: #ac9876; /* limestone deep shade */
+  --ink-900: #2a1c1e; /* sprite outline */
+  --ink-700: #4a3a38;
+  --ink-500: #6e5a52;
 
   /* Semantic roles */
   --bg: var(--cream-100);
   --surface: var(--cream-50);
   --surface-sunken: var(--cream-200);
-  --border: var(--cream-300);
+  --border: var(--ink-900);
   --text: var(--ink-900);
   --text-muted: var(--ink-500);
   --accent: var(--red-700);
   --accent-strong: var(--red-900);
-  --focus-ring: var(--gold-500);
+  --focus-ring: var(--gold-300);
 
   /* Stat bar states: color shifts as a stat drops */
-  --stat-good: var(--green-700);
+  --stat-good: var(--green-500);
   --stat-warn: var(--gold-500);
-  --stat-low: var(--red-500);
-  --stat-track: var(--cream-200);
+  --stat-low: var(--red-700);
+  --stat-track: var(--ink-700);
 
-  /* Typography */
-  --font-display: 'Fraunces', Georgia, 'Times New Roman', serif;
-  --font-body: 'Figtree', system-ui, -apple-system, 'Segoe UI', sans-serif;
-  --text-xs: 0.75rem;
-  --text-sm: 0.875rem;
-  --text-md: 1rem;
-  --text-lg: 1.25rem;
-  --text-xl: 1.75rem;
+  /*
+   * One "UI pixel". The map is drawn at 2x, so UI chrome uses 2 CSS px
+   * per art pixel too: a 1px pixel-art border is 2px on screen.
+   */
+  --px: 2px;
+
+  /* Pixel panel: 1 art-pixel charcoal border, light top-left bevel,
+     shaded bottom-right bevel, hard drop shadow. Square corners. */
+  --panel-bevel:
+    inset var(--px) var(--px) 0 var(--cream-50), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--cream-300);
+  --shadow-hard: 0 calc(var(--px) * 2) 0 rgba(42, 28, 30, 0.35);
+
+  /* Typography: pixel font for headings, labels, HUD; VT323 for reading */
+  --font-display: 'Pixelify Sans', 'Courier New', monospace;
+  --font-body: 'VT323', 'Courier New', monospace;
+  --text-xs: 0.875rem;
+  --text-sm: 1rem;
+  --text-md: 1.25rem; /* VT323 is small for its size; read at 20px */
+  --text-lg: 1.5rem;
+  --text-xl: 2rem;
   --text-2xl: clamp(2rem, 5vw, 3rem);
 
-  /* Spacing, shape, depth */
+  /* Spacing */
   --space-1: 0.25rem;
   --space-2: 0.5rem;
   --space-3: 0.75rem;
   --space-4: 1rem;
   --space-6: 1.5rem;
   --space-8: 2rem;
-  --radius-sm: 6px;
-  --radius-md: 12px;
-  --radius-lg: 20px;
-  --shadow-card: 0 1px 0 rgba(42, 38, 34, 0.06), 0 6px 18px -8px rgba(42, 38, 34, 0.25);
-  --shadow-lift: 0 2px 0 rgba(42, 38, 34, 0.08), 0 14px 28px -12px rgba(42, 38, 34, 0.35);
 
   /* Motion: quick and smooth */
   --dur-fast: 150ms;
