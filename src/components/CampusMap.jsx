@@ -47,6 +47,7 @@ const FRAME_MS = 125; // 8 fps
 // NPCs looking around: mostly toward the camera.
 const IDLE_FACINGS = ['down', 'down', 'left', 'right'];
 const BARK_MS = 3200; // how long a speech bubble stays up
+const UNLOCK_MS = 1600; // the pop-and-sparkle when a building unlocks
 
 // A press that moves farther than this (screen px) is a drag, not a click.
 const DRAG_THRESHOLD = 5;
@@ -575,6 +576,29 @@ export default function CampusMap({
     el?.classList.add('is-near');
     return () => el?.classList.remove('is-near');
   }, [nearKey, nearKind, nearId, staticLayer, npcs]);
+
+  // A building that becomes clickable mid-game (the Chapter House, after
+  // accepting a bid) pops and sparkles once.
+  const prevInteractive = useRef(null);
+  const [unlockedId, setUnlockedId] = useState(null);
+  useEffect(() => {
+    const prev = prevInteractive.current;
+    prevInteractive.current = interactiveIds;
+    const added = prev && interactiveIds.find((id) => !prev.includes(id));
+    if (!added) return;
+    setUnlockedId(added);
+    const t = setTimeout(() => setUnlockedId(null), UNLOCK_MS);
+    return () => clearTimeout(t);
+    // Compared by content, like the building layer.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [interactiveIds.join(',')]);
+  useEffect(() => {
+    if (!unlockedId) return;
+    const loc = BUILDINGS.find((b) => b.id === unlockedId).location;
+    const el = worldRef.current.querySelector(`.building[data-location="${loc}"]`);
+    el?.classList.add('is-unlocked');
+    return () => el?.classList.remove('is-unlocked');
+  }, [unlockedId, staticLayer]);
 
   // A bark shows for a few seconds.
   const [shownBark, setShownBark] = useState(null);

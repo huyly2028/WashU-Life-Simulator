@@ -42,6 +42,12 @@ const REQUIREMENTS = {
   flag: (state, name) => Boolean(state.flags[name]),
   // null = not dating anyone; an npc id = dating them.
   romance: (state, who) => state.romance === who,
+  // Greek life: which recruitment track you picked ('frat', 'sorority',
+  // 'none', or a list of those), whether you've joined, and your hidden
+  // impression score during recruitment.
+  greekTrack: (state, track) => (Array.isArray(track) ? track : [track]).includes(state.greek.track),
+  greekMember: (state, wanted) => state.greek.member === wanted,
+  impression: (state, range) => inRange(state.greek.impression, range),
   // { club: [min, max] }: in that club with standing in range.
   standing: (state, ranges) => Object.entries(ranges).every(([org, range]) => {
     const value = standingIn(state, org);
@@ -163,6 +169,18 @@ export function applyChoiceToStory(state, encounter, choice) {
     if (org !== 'greek' && next.club?.id === org) {
       next.club = { ...next.club, standing: clamp(next.club.standing + delta, STANDING_MIN, STANDING_MAX) };
     }
+  }
+
+  // Greek life: pick a recruitment track, build an impression during rush,
+  // accept a bid (standing starts in the middle), and chapter standing.
+  if (choice.setGreekTrack) next.greek = { ...next.greek, track: choice.setGreekTrack };
+  if (choice.impression) next.greek = { ...next.greek, impression: next.greek.impression + choice.impression };
+  if (choice.joinGreek) next.greek = { ...next.greek, member: true, standing: STANDING_START };
+  if (choice.standing?.greek && next.greek.member) {
+    next.greek = {
+      ...next.greek,
+      standing: clamp(next.greek.standing + choice.standing.greek, STANDING_MIN, STANDING_MAX),
+    };
   }
 
   if (choice.unlock && !next.unlocked.includes(choice.unlock)) next.unlocked = [...next.unlocked, choice.unlock];

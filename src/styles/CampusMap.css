@@ -299,3 +299,69 @@
     animation: none;
   }
 }
+
+/* A building that just unlocked (the Chapter House after joining): the
+   sprite pops and gold pixel sparkles burst around it, once. */
+.building.is-unlocked img {
+  animation: unlock-pop 600ms var(--ease-out) both;
+}
+.building.is-unlocked::before,
+.building.is-unlocked::after {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 40%;
+  width: calc(var(--s) * 3);
+  height: calc(var(--s) * 3);
+  background: var(--gold-300);
+  pointer-events: none;
+  animation: unlock-sparkle 1200ms var(--ease-out) both;
+}
+/* Each pseudo-element is one pixel, copied around by its shadows. */
+.building.is-unlocked::before {
+  box-shadow:
+    calc(var(--s) * -30) calc(var(--s) * -14) 0 var(--gold-300),
+    calc(var(--s) * 28) calc(var(--s) * -20) 0 var(--cream-50),
+    calc(var(--s) * -18) calc(var(--s) * 16) 0 var(--cream-50),
+    calc(var(--s) * 34) calc(var(--s) * 10) 0 var(--gold-300),
+    0 calc(var(--s) * -32) 0 var(--gold-300);
+}
+.building.is-unlocked::after {
+  animation-delay: 200ms;
+  box-shadow:
+    calc(var(--s) * -40) calc(var(--s) * 0) 0 var(--cream-50),
+    calc(var(--s) * 40) calc(var(--s) * -6) 0 var(--gold-300),
+    calc(var(--s) * 10) calc(var(--s) * -40) 0 var(--cream-50),
+    calc(var(--s) * -8) calc(var(--s) * 24) 0 var(--gold-300);
+}
+@keyframes unlock-pop {
+  0% {
+    transform: scale(1);
+  }
+  35% {
+    transform: scale(1.06) translateY(calc(var(--s) * -3));
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+@keyframes unlock-sparkle {
+  0% {
+    opacity: 0;
+    transform: scale(0.4);
+  }
+  30% {
+    opacity: 1;
+  }
+  100% {
+    opacity: 0;
+    transform: scale(1.4);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .building.is-unlocked img,
+  .building.is-unlocked::before,
+  .building.is-unlocked::after {
+    animation: none;
+  }
+}

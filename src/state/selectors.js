@@ -24,7 +24,7 @@ export const currentDay = (state) => CALENDAR[state.dayIndex] ?? null;
 // `interactiveWhen` condition (the Chapter House) are drawn from the start
 // but act like scenery until the condition is true.
 const BUILDING_CONDITIONS = {
-  greekMember: (state) => Boolean(state.greek?.member), // set in Phase 4
+  greekMember: (state) => Boolean(state.greek?.member), // set by accepting a bid (joinGreek)
 };
 
 export function isBuildingInteractive(state, building) {

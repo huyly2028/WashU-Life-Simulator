@@ -1,5 +1,5 @@
 import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
-import { DAY_START_HOUR, ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL } from '../data/rules.js';
+import { DAY_START_HOUR, ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL, STANDING_START } from '../data/rules.js';
 import { CALENDAR } from '../data/calendar.js';
 import { LOCATIONS } from '../data/locations.js';
 import { actionBlocker, sleepOutcome } from './selectors.js';
@@ -27,6 +27,10 @@ export function createInitialState() {
     raisedAt: {}, // npc id -> choiceCount when their score last went up
     choiceCount: 0, // encounter choices made so far (a clock for raisedAt)
     club: null, // { id, standing 0..10 } once you join one at the Club Fair
+    // Greek life (spring): rush track ('frat' | 'sorority' | 'none'), hidden
+    // impression during recruitment, membership after accepting a bid, and
+    // chapter standing 0..10 once a member.
+    greek: { track: null, impression: 0, member: false, standing: STANDING_START },
     flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
   };
