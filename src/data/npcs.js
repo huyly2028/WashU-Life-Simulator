@@ -298,7 +298,8 @@ export const NPCS = {
       "high": "Brody graduated, but he still FaceTimes you before every big exam. 'You got this, little.'",
       "neutral": "You're still in the house. Brody's still the loudest one at Bouse.",
       "low": "You and Brody drifted, but he still yells your name across Frat Row every time he sees you.",
-      "declinedBid": "You never joined, but Brody still invites you to every cookout at Bouse."
+      "declinedBid": "You never joined, but Brody still invites you to every cookout at Bouse.",
+      "noBid": "You didn't get a bid, but Brody still yells \"LITTLE!\" at you across Frat Row like you're his anyway."
     }
   },
   "big_sorority": {
@@ -327,7 +328,8 @@ export const NPCS = {
       "high": "Madison still sends you a handmade bow every semester. She's stopped checking her reflection so much. She says that's because of you.",
       "neutral": "You're still in the chapter. Madison is still the sparkliest person at Touse.",
       "low": "You and Madison drifted, but she still likes every single one of your posts.",
-      "declinedBid": "You never joined, but Madison still gets coffee with you. She still calls you her favorite."
+      "declinedBid": "You never joined, but Madison still gets coffee with you. She still calls you her favorite.",
+      "noBid": "You didn't get a bid, but Madison made you a bow anyway. She says it's an honorary one."
     }
   }
 };

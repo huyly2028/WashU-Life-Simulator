@@ -2395,7 +2395,8 @@ export const ENCOUNTERS = [
           "energy": 3
         },
         "relationship": {},
-        "reply": "[They're both there in ten minutes. Luke brings extra sauce. Poppy brings a hug.]"
+        "reply": "[They're both there in ten minutes. Luke brings extra sauce. Poppy brings a hug.]",
+        "setFlag": "noBid"
       },
       {
         "text": "[Go for a long walk around Forest Park]",
@@ -2404,7 +2405,8 @@ export const ENCOUNTERS = [
           "physical": 3
         },
         "relationship": {},
-        "reply": "[By the time you get back, you feel more like yourself.]"
+        "reply": "[By the time you get back, you feel more like yourself.]",
+        "setFlag": "noBid"
       }
     ],
     "requires": {
@@ -2419,5 +2421,278 @@ export const ENCOUNTERS = [
     },
     "icon": "mental",
     "note": "Plays instead of the bid if the impression score is below 4."
+  },
+  {
+    "id": "luke-pizza",
+    "npc": "luke",
+    "day": null,
+    "location": "village",
+    "line": "[Luke is sitting next to a pizza box that is bigger than his desk.] I ordered a pizza for one. It's an extra large. I'm a man of ambition. Help me.",
+    "choices": [
+      {
+        "text": "[Grab a slice. Then three more.]",
+        "effects": {
+          "energy": 6,
+          "physical": -2
+        },
+        "relationship": {
+          "luke": 2
+        },
+        "reply": "[You finish the whole thing together. Luke calls it 'a team-building exercise.']"
+      },
+      {
+        "text": "Did you eat a vegetable this week?",
+        "effects": {
+          "mental": 3
+        },
+        "relationship": {
+          "luke": 1
+        },
+        "reply": "Pizza has tomato sauce. Tomatoes are a fruit. So I've eaten a fruit. Checkmate."
+      }
+    ]
+  },
+  {
+    "id": "luke-notes",
+    "npc": "luke",
+    "day": null,
+    "location": "olin",
+    "line": "[Luke slides into the seat next to you.] Hey, so, totally unrelated, but do you have the notes from Tuesday? I was there. Spiritually.",
+    "choices": [
+      {
+        "text": "[Hand them over] You owe me Bear's Den.",
+        "effects": {
+          "energy": 3
+        },
+        "relationship": {
+          "luke": 2
+        },
+        "reply": "Deal. You're a legend. I'm putting you in my will. I don't have anything, but still."
+      },
+      {
+        "text": "Only if you actually study them with me.",
+        "effects": {
+          "smarts": 3
+        },
+        "relationship": {
+          "luke": 1
+        },
+        "reply": "[Groan.] ...Fine. You drive a hard bargain. [He actually learns something.]"
+      },
+      {
+        "text": "Not this time. You've got to go to class, man.",
+        "effects": {},
+        "relationship": {
+          "luke": -1
+        },
+        "reply": "[He clutches his chest like you've wounded him.] ...You're right. I hate it."
+      }
+    ]
+  },
+  {
+    "id": "poppy-sunrise",
+    "npc": "poppy",
+    "day": null,
+    "location": "mudd",
+    "line": "[It's 6:30 AM. Poppy is stretching on Brookings Quad.] You're up! Perfect timing! Sunrise run? It's so pretty when the light hits Brookings. I promise it's worth waking up for. Mostly.",
+    "choices": [
+      {
+        "text": "[Run with her]",
+        "effects": {
+          "physical": 6,
+          "mental": 4,
+          "energy": -4
+        },
+        "relationship": {
+          "poppy": 2
+        },
+        "reply": "[The sun comes up over the towers. Poppy was right. It was worth it.]"
+      },
+      {
+        "text": "Sunrise walk? I'm not a morning-run person.",
+        "effects": {
+          "physical": 3,
+          "mental": 3
+        },
+        "relationship": {
+          "poppy": 1
+        },
+        "reply": "Walk works! Walking is just running that respects itself."
+      }
+    ]
+  },
+  {
+    "id": "poppy-quiz",
+    "npc": "poppy",
+    "day": null,
+    "location": "olin",
+    "line": "[Poppy is staring at a quiz with a red 58 on it. She's not crying. She's very close to crying.] It's fine. It's one quiz. I'm fine. I'm going to be a doctor who failed one bio quiz, and that's fine.",
+    "choices": [
+      {
+        "text": "[Sit down next to her] One quiz doesn't decide anything. Want to go over it together?",
+        "effects": {
+          "smarts": 2,
+          "mental": 2
+        },
+        "relationship": {
+          "poppy": 3
+        },
+        "reply": "[She sniffles, then pulls out a highlighter.] ...Yeah. Okay. Thank you."
+      },
+      {
+        "text": "Bear's Den. Ice cream. Now. Doctor's orders.",
+        "effects": {
+          "energy": 4,
+          "mental": 3
+        },
+        "relationship": {
+          "poppy": 2
+        },
+        "reply": "[She laughs, finally.] You're not a doctor. ...But I accept your prescription."
+      }
+    ]
+  },
+  {
+    "id": "huy-gerald",
+    "npc": "roommate",
+    "day": null,
+    "location": "room",
+    "line": "[Huy is kneeling next to Gerald. Gerald is drooping.] Gerald is not well. I have read eleven articles. They all disagree.",
+    "choices": [
+      {
+        "text": "[Help them move Gerald into the sunlight]",
+        "effects": {
+          "mental": 3
+        },
+        "relationship": {
+          "roommate": 3
+        },
+        "reply": "[By evening, Gerald perks up a little. Huy says 'thank you' twice, which is a record.]"
+      },
+      {
+        "text": "Did... someone water Gerald?",
+        "effects": {
+          "mental": 2
+        },
+        "relationship": {
+          "roommate": -1
+        },
+        "reply": "[Huy slowly turns to look at you.] ...Did you water Gerald."
+      },
+      {
+        "text": "He's a plant, Huy. He'll be fine.",
+        "effects": {},
+        "relationship": {
+          "roommate": -2
+        },
+        "reply": "He is not 'a plant.' He is Gerald. [Huy turns back to Gerald.]"
+      }
+    ],
+    "requires": {
+      "relationship": {
+        "roommate": [
+          -3,
+          10
+        ]
+      }
+    }
+  },
+  {
+    "id": "huy-cooking",
+    "npc": "roommate",
+    "day": null,
+    "location": "room",
+    "line": "[Huy is making noodles in a rice cooker. This is against dorm rules. It smells incredible.] You did not see this. Also, do you want some?",
+    "choices": [
+      {
+        "text": "I saw nothing. And yes. Absolutely yes.",
+        "effects": {
+          "energy": 7,
+          "mental": 3
+        },
+        "relationship": {
+          "roommate": 2
+        },
+        "reply": "[It's the best thing you've eaten all semester. You keep the secret forever.]"
+      },
+      {
+        "text": "Huy, Jordan's going to smell this from down the hall.",
+        "effects": {
+          "energy": 5,
+          "mental": 4
+        },
+        "relationship": {
+          "roommate": 1
+        },
+        "reply": "Jordan already knows. Jordan had a bowl. Jordan said 'I didn't see this' also."
+      }
+    ],
+    "requires": {
+      "relationship": {
+        "roommate": [
+          3,
+          10
+        ]
+      }
+    }
+  },
+  {
+    "id": "ra-movie-night",
+    "npc": "ra",
+    "day": null,
+    "location": "room",
+    "line": "[Jordan is carrying a projector and a giant bag of popcorn.] Floor movie night! We're watching something terrible on purpose. Attendance is optional but strongly, strongly encouraged.",
+    "choices": [
+      {
+        "text": "I'm in. I'll bring blankets.",
+        "effects": {
+          "mental": 6,
+          "energy": -2
+        },
+        "relationship": {
+          "ra": 2
+        },
+        "reply": "You're a hero. Blankets are the backbone of movie night."
+      },
+      {
+        "text": "I can't, I have too much homework.",
+        "effects": {
+          "smarts": 3
+        },
+        "relationship": {
+          "ra": 0
+        },
+        "reply": "Valid! Responsible! I'll save you popcorn. Probably. It's a big floor."
+      }
+    ]
+  },
+  {
+    "id": "prof-coffee",
+    "npc": "professor",
+    "day": null,
+    "location": "olin",
+    "line": "[Prof. Hargrove is in line for coffee behind you. He looks at your order like it's a personal insult.] A caramel... something. With whipped cream. At 9 AM.",
+    "choices": [
+      {
+        "text": "[Order him a black coffee too]",
+        "effects": {
+          "energy": -1
+        },
+        "relationship": {
+          "professor": 2
+        },
+        "reply": "[He stares at the cup for a long time.] ...This is bribery. [He takes it anyway.]"
+      },
+      {
+        "text": "Don't judge my caramel something.",
+        "effects": {
+          "mental": 2
+        },
+        "relationship": {
+          "professor": 0
+        },
+        "reply": "I judge everything. It's the only part of the job I'm good at."
+      }
+    ]
   }
 ];

@@ -382,10 +382,53 @@ add(E("madison-formal", "big_sorority", "wild", "chapter",
       requires={"greekMember": True, "greekTrack": "sorority"}))
 add(E("no-bid", None, "bid-day", None,
       "[Bid Day. Your phone is quiet. You didn't get a bid this time.] It stings a little. Okay, more than a little.",
-      [C("[Text Luke and Poppy] Bear's Den? I need tenders.", "[They're both there in ten minutes. Luke brings extra sauce. Poppy brings a hug.]", {"mental": 5, "energy": 3}),
-       C("[Go for a long walk around Forest Park]", "[By the time you get back, you feel more like yourself.]", {"mental": 4, "physical": 3})],
+      [C("[Text Luke and Poppy] Bear's Den? I need tenders.", "[They're both there in ten minutes. Luke brings extra sauce. Poppy brings a hug.]", {"mental": 5, "energy": 3}, setFlag="noBid"),
+       C("[Go for a long walk around Forest Park]", "[By the time you get back, you feel more like yourself.]", {"mental": 4, "physical": 3}, setFlag="noBid")],
       requires={"greekTrack": ["frat", "sorority"], "impression": [-99, 3]}, icon="mental",
       note="Plays instead of the bid if the impression score is below 4."))
+
+
+# =====================================================================
+# RANDOM POOL (day=None): at most one per day, each once per playthrough.
+# Rolled at the start of a day (outside the reducer); that NPC gets a "!" at the location.
+# Favor days with nothing scheduled (fall-break, spring-break).
+# =====================================================================
+add(E("luke-pizza", "luke", None, "village",
+      "[Luke is sitting next to a pizza box that is bigger than his desk.] I ordered a pizza for one. It's an extra large. I'm a man of ambition. Help me.",
+      [C("[Grab a slice. Then three more.]", "[You finish the whole thing together. Luke calls it 'a team-building exercise.']", {"energy": 6, "physical": -2}, R(luke=2)),
+       C("Did you eat a vegetable this week?", "Pizza has tomato sauce. Tomatoes are a fruit. So I've eaten a fruit. Checkmate.", {"mental": 3}, R(luke=1))]))
+add(E("luke-notes", "luke", None, "olin",
+      "[Luke slides into the seat next to you.] Hey, so, totally unrelated, but do you have the notes from Tuesday? I was there. Spiritually.",
+      [C("[Hand them over] You owe me Bear's Den.", "Deal. You're a legend. I'm putting you in my will. I don't have anything, but still.", {"energy": 3}, R(luke=2)),
+       C("Only if you actually study them with me.", "[Groan.] ...Fine. You drive a hard bargain. [He actually learns something.]", {"smarts": 3}, R(luke=1)),
+       C("Not this time. You've got to go to class, man.", "[He clutches his chest like you've wounded him.] ...You're right. I hate it.", {}, R(luke=-1))]))
+add(E("poppy-sunrise", "poppy", None, "mudd",
+      "[It's 6:30 AM. Poppy is stretching on Brookings Quad.] You're up! Perfect timing! Sunrise run? It's so pretty when the light hits Brookings. I promise it's worth waking up for. Mostly.",
+      [C("[Run with her]", "[The sun comes up over the towers. Poppy was right. It was worth it.]", {"physical": 6, "mental": 4, "energy": -4}, R(poppy=2)),
+       C("Sunrise walk? I'm not a morning-run person.", "Walk works! Walking is just running that respects itself.", {"physical": 3, "mental": 3}, R(poppy=1))]))
+add(E("poppy-quiz", "poppy", None, "olin",
+      "[Poppy is staring at a quiz with a red 58 on it. She's not crying. She's very close to crying.] It's fine. It's one quiz. I'm fine. I'm going to be a doctor who failed one bio quiz, and that's fine.",
+      [C("[Sit down next to her] One quiz doesn't decide anything. Want to go over it together?", "[She sniffles, then pulls out a highlighter.] ...Yeah. Okay. Thank you.", {"smarts": 2, "mental": 2}, R(poppy=3)),
+       C("Bear's Den. Ice cream. Now. Doctor's orders.", "[She laughs, finally.] You're not a doctor. ...But I accept your prescription.", {"energy": 4, "mental": 3}, R(poppy=2))]))
+add(E("huy-gerald", "roommate", None, "room",
+      "[Huy is kneeling next to Gerald. Gerald is drooping.] Gerald is not well. I have read eleven articles. They all disagree.",
+      [C("[Help them move Gerald into the sunlight]", "[By evening, Gerald perks up a little. Huy says 'thank you' twice, which is a record.]", {"mental": 3}, R(roommate=3)),
+       C("Did... someone water Gerald?", "[Huy slowly turns to look at you.] ...Did you water Gerald.", {"mental": 2}, R(roommate=-1)),
+       C("He's a plant, Huy. He'll be fine.", "He is not 'a plant.' He is Gerald. [Huy turns back to Gerald.]", {}, R(roommate=-2))],
+      requires={"relationship": {"roommate": [-3, 10]}}))
+add(E("huy-cooking", "roommate", None, "room",
+      "[Huy is making noodles in a rice cooker. This is against dorm rules. It smells incredible.] You did not see this. Also, do you want some?",
+      [C("I saw nothing. And yes. Absolutely yes.", "[It's the best thing you've eaten all semester. You keep the secret forever.]", {"energy": 7, "mental": 3}, R(roommate=2)),
+       C("Huy, Jordan's going to smell this from down the hall.", "Jordan already knows. Jordan had a bowl. Jordan said 'I didn't see this' also.", {"energy": 5, "mental": 4}, R(roommate=1))],
+      requires={"relationship": {"roommate": [3, 10]}}))
+add(E("ra-movie-night", "ra", None, "room",
+      "[Jordan is carrying a projector and a giant bag of popcorn.] Floor movie night! We're watching something terrible on purpose. Attendance is optional but strongly, strongly encouraged.",
+      [C("I'm in. I'll bring blankets.", "You're a hero. Blankets are the backbone of movie night.", {"mental": 6, "energy": -2}, R(ra=2)),
+       C("I can't, I have too much homework.", "Valid! Responsible! I'll save you popcorn. Probably. It's a big floor.", {"smarts": 3}, R(ra=0))]))
+add(E("prof-coffee", "professor", None, "olin",
+      "[Prof. Hargrove is in line for coffee behind you. He looks at your order like it's a personal insult.] A caramel... something. With whipped cream. At 9 AM.",
+      [C("[Order him a black coffee too]", "[He stares at the cup for a long time.] ...This is bribery. [He takes it anyway.]", {"energy": -1}, R(professor=2)),
+       C("Don't judge my caramel something.", "I judge everything. It's the only part of the job I'm good at.", {"mental": 2}, R(professor=0))]))
 
 # =====================================================================
 # BARKS (one-liners) and EPILOGUES
@@ -491,7 +534,8 @@ NPCS = {
                          high="Brody graduated, but he still FaceTimes you before every big exam. 'You got this, little.'",
                          neutral="You're still in the house. Brody's still the loudest one at Bouse.",
                          low="You and Brody drifted, but he still yells your name across Frat Row every time he sees you.",
-                         declinedBid="You never joined, but Brody still invites you to every cookout at Bouse.")),
+                         declinedBid="You never joined, but Brody still invites you to every cookout at Bouse.",
+                         noBid="You didn't get a bid, but Brody still yells \"LITTLE!\" at you across Frat Row like you're his anyway.")),
     "big_sorority": dict(name="Madison", pronouns="she/her", portrait="big_sorority", sprite="big_sorority", home="chapter", greek="sorority",
                          barks=dict(
                              low=["Oh, hi! Love that for you! [She's already walking away.]", "[Madison checks her reflection in a window and waves vaguely.]"],
@@ -501,5 +545,6 @@ NPCS = {
                              high="Madison still sends you a handmade bow every semester. She's stopped checking her reflection so much. She says that's because of you.",
                              neutral="You're still in the chapter. Madison is still the sparkliest person at Touse.",
                              low="You and Madison drifted, but she still likes every single one of your posts.",
-                             declinedBid="You never joined, but Madison still gets coffee with you. She still calls you her favorite.")),
+                             declinedBid="You never joined, but Madison still gets coffee with you. She still calls you her favorite.",
+                             noBid="You didn't get a bid, but Madison made you a bow anyway. She says it's an honorary one.")),
 }
