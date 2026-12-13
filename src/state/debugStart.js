@@ -11,6 +11,7 @@
 //   &romance=poppy               dating someone
 //   &flags=huyMovedOut,raRec     story flags
 //   &unlock=studyWithHuy         unlocked actions
+//   &random=luke-pizza           force today's random-pool encounter
 //
 // Example: ?day=bid-day&greek=sorority:4
 
@@ -50,6 +51,8 @@ export function createStartState(search = typeof window === 'undefined' ? '' : w
   for (const flag of list('flags')) s.flags = { ...s.flags, [flag]: true };
   if (list('unlock').length) s.unlocked = [...s.unlocked, ...list('unlock')];
 
-  // Recompute the morning for the day we landed on.
-  return startDay(s);
+  // Recompute the morning for the day we landed on (rolling the random pool
+  // as a real morning would, unless one is asked for).
+  const started = startDay(s, { randomChance: Math.random(), randomPick: Math.random() });
+  return params.get('random') ? { ...started, randomEncounter: params.get('random') } : started;
 }

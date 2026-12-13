@@ -17,6 +17,7 @@ import {
   BARK_LOW_MAX,
   BARK_HIGH_MIN,
   LOW_MENTAL_TRIGGER,
+  RANDOM_POOL_CHANCE,
 } from '../data/rules.js';
 
 export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map((e) => [e.id, e]));
@@ -130,11 +131,39 @@ export function nextMorningEncounter(state) {
   return state.morningQueue.map((id) => ENCOUNTER_BY_ID[id]).find((e) => e && isEligible(state, e)) ?? null;
 }
 
-// Encounters waiting at buildings today. Checked live: a choice made this
+// Today's scheduled encounters at buildings (not the random one).
+const scheduledAtBuildings = (state) =>
+  ENCOUNTERS.filter((e) => e.day === todayId(state) && e.location !== null && isEligible(state, e));
+
+// Encounters waiting at buildings today: the scheduled ones, plus today's
+// random-pool pick if it hasn't played yet. Checked live: a choice made this
 // morning can make one appear (e.g. picking a recruitment track).
 export function waitingEncounters(state) {
-  const day = todayId(state);
-  return onlyOneAsk(state, ENCOUNTERS.filter((e) => e.day === day && e.location !== null && isEligible(state, e)));
+  const random = state.randomEncounter ? ENCOUNTER_BY_ID[state.randomEncounter] : null;
+  const scheduled = onlyOneAsk(state, scheduledAtBuildings(state));
+  return random && isEligible(state, random) ? [...scheduled, random] : scheduled;
+}
+
+// ---- Random pool -------------------------------------------------------------
+
+// Random-pool encounters: not on the calendar and not triggered. Each plays
+// at most once (isEligible checks seenEncounters).
+const RANDOM_POOL = ENCOUNTERS.filter((e) => e.day === null && !e.trigger && e.location !== null);
+
+/**
+ * Today's random-pool encounter id, or null. Called as the day begins, with
+ * two random numbers in 0..1 passed in (the reducer never rolls dice):
+ * `chanceRoll` decides whether one happens at all (RANDOM_POOL_CHANCE, or
+ * always on a day with nothing scheduled), `pickRoll` which one. Someone who
+ * already has a scheduled talk today isn't picked.
+ */
+export function rollRandomEncounter(state, chanceRoll, pickRoll) {
+  if (chanceRoll === undefined || !CALENDAR[state.dayIndex]) return null;
+  const scheduled = [...state.morningQueue.map((id) => ENCOUNTER_BY_ID[id]), ...scheduledAtBuildings(state)];
+  if (scheduled.length && chanceRoll >= RANDOM_POOL_CHANCE) return null;
+  const busy = new Set(scheduled.map((e) => e?.npc));
+  const pool = RANDOM_POOL.filter((e) => !busy.has(e.npc) && isEligible(state, e));
+  return pool.length ? pool[Math.floor(pickRoll * pool.length)].id : null;
 }
 
 // Valentine's: at most one person asks you out. If more than one ask

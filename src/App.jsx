@@ -228,7 +228,8 @@ export default function App() {
   };
 
   const handleSleep = () => {
-    dispatch({ type: 'END_DAY' });
+    // Tomorrow's random-pool encounter is rolled here and passed in.
+    dispatch({ type: 'END_DAY', rolls: { randomChance: Math.random(), randomPick: Math.random() } });
     setEndingEarly(false);
     setOpenLocation(null);
     // The player wakes up in their room; put keyboard focus there too.

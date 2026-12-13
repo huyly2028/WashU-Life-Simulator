@@ -4,7 +4,14 @@ import { CALENDAR } from '../data/calendar.js';
 import { LOCATIONS } from '../data/locations.js';
 import { actionBlocker, sleepOutcome } from './selectors.js';
 import { EVENT_BY_ID, canFireEvent } from './events.js';
-import { ENCOUNTER_BY_ID, applyChoiceToStory, initialRelationships, isEligible, morningEncounterIds } from './story.js';
+import {
+  ENCOUNTER_BY_ID,
+  applyChoiceToStory,
+  initialRelationships,
+  isEligible,
+  morningEncounterIds,
+  rollRandomEncounter,
+} from './story.js';
 
 export const clampStat = (value) => Math.min(STAT_MAX, Math.max(STAT_MIN, value));
 
@@ -34,6 +41,7 @@ export function createInitialState() {
     greek: { track: null, impression: 0, member: false, standing: STANDING_START },
     flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
+    randomEncounter: null, // today's random-pool encounter id (or null)
     oncePer: {}, // encounter id -> semester it last played (oncePer: 'semester')
     firedEvents: [], // surprise event ids that have happened (each fires once)
     eventDay: -1, // dayIndex of the last surprise event (max one per day)
@@ -41,14 +49,17 @@ export function createInitialState() {
   return startDay(state);
 }
 
-// Things decided once as a day begins.
-export function startDay(state) {
+// Things decided once as a day begins. `rolls` are random numbers in 0..1
+// from the caller ({ randomChance, randomPick }) for the random-pool
+// encounter; without them there's none today.
+export function startDay(state, rolls = {}) {
   let next = state;
   // Dating someone: a small Mental Health boost every spring morning.
   if (next.romance && CALENDAR[next.dayIndex]?.semester === 'spring') {
     next = { ...next, stats: applyEffects(next.stats, { mental: ROMANCE_SPRING_MENTAL }) };
   }
-  return { ...next, morningQueue: morningEncounterIds(next) };
+  next = { ...next, morningQueue: morningEncounterIds(next) };
+  return { ...next, randomEncounter: rollRandomEncounter(next, rolls.randomChance, rolls.randomPick) };
 }
 
 /**
@@ -89,6 +100,7 @@ export function gameReducer(state, action) {
 
     // Go to bed: apply sleep and the nightly drain, then wake up in your room
     // at 8 AM on the next calendar day with a fresh set of actions.
+    // action.rolls: random numbers for tomorrow's random-pool encounter.
     case 'END_DAY':
       return startDay({
         ...state,
@@ -97,7 +109,7 @@ export function gameReducer(state, action) {
         hour: DAY_START_HOUR,
         actionsLeft: ACTIONS_PER_DAY,
         location: 'room',
-      });
+      }, action.rolls);
 
     // The player picked a response in an encounter. Effects, relationship
     // changes and the rest are applied at once (so reloading can't reroll

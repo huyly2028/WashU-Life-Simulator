@@ -41,6 +41,10 @@ export const BARK_HIGH_MIN = 4;
 // Start-of-day check for trigger: "lowMental" encounters (Poppy's check-in).
 export const LOW_MENTAL_TRIGGER = 35;
 
+// Random-pool NPC encounters (day: null, no trigger), rolled each morning:
+// this chance on a normal day, always on a day with nothing scheduled.
+export const RANDOM_POOL_CHANCE = 0.35;
+
 // Chance of a surprise event after each action (at most one a day).
 export const SURPRISE_EVENT_CHANCE = 0.2;
 
