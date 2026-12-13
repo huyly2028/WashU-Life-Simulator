@@ -4,6 +4,8 @@ import { findRoute } from '../data/mapPaths.js';
 import { asset } from '../assets.js';
 import { centeredOn, clampCamera, easeToward } from '../game/camera.js';
 import { createAutoWalk, sampleAutoWalk } from '../game/autoWalk.js';
+import { directionFromKeys, facingFor, moveWithCollision, RUN_MULTIPLIER, WALK_SPEED } from '../game/movement.js';
+import { moveDirectionOf } from '../game/controls.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
 import PlayerToken, { FRAME_H, paintPlayer } from './PlayerToken.jsx';
@@ -119,6 +121,8 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
   const freeCamRef = useRef(false); // true after a drag: camera stays put
   const lookRef = useRef(null); // a map point to look at instead of the player
   const snapCamRef = useRef(true); // jump (don't ease) on the next frame
+  const heldRef = useRef(new Set()); // movement keys held down ('up', 'left', ...)
+  const runRef = useRef(false); // Shift held
 
   // Latest props and sizes for the loop and stable handlers.
   const latest = useRef();
@@ -177,6 +181,22 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
           p.anim = 0;
           L.onArrive?.(walk.location);
         }
+      } else {
+        const dir = directionFromKeys(heldRef.current);
+        if (dir.x || dir.y) {
+          const speed = WALK_SPEED * (runRef.current ? RUN_MULTIPLIER : 1);
+          moveWithCollision(p, dir, (speed * dt) / 1000);
+          p.dir = facingFor(dir, p.dir);
+          p.anim += dt;
+          p.frame = WALK_CYCLE[Math.floor(p.anim / FRAME_MS) % WALK_CYCLE.length];
+          // Moving brings the camera back to the player after a drag or a
+          // keyboard look at a building.
+          freeCamRef.current = false;
+          lookRef.current = null;
+        } else if (p.anim) {
+          p.anim = 0;
+          p.frame = 0; // stand frame, still facing the last direction
+        }
       }
 
       // 2. Move the camera: centered on the player (or on whatever the
@@ -210,6 +230,33 @@ export default function CampusMap({ location, spawnKey, interactiveIds, insets, 
     };
     raf = requestAnimationFrame(frame);
     return () => cancelAnimationFrame(raf);
+  }, []);
+
+  // ---- Keyboard ----------------------------------------------------------
+  // Held movement keys are tracked here; the loop reads them every frame.
+  useEffect(() => {
+    const held = heldRef.current;
+    const onKeyDown = (e) => {
+      runRef.current = e.shiftKey;
+      const dir = moveDirectionOf(e);
+      if (!dir || e.metaKey || e.ctrlKey || e.altKey) return;
+      held.add(dir);
+    };
+    const onKeyUp = (e) => {
+      runRef.current = e.shiftKey;
+      const dir = moveDirectionOf(e);
+      if (dir) held.delete(dir);
+    };
+    // Keys released while the window is in the background never send keyup.
+    const clear = () => held.clear();
+    window.addEventListener('keydown', onKeyDown);
+    window.addEventListener('keyup', onKeyUp);
+    window.addEventListener('blur', clear);
+    return () => {
+      window.removeEventListener('keydown', onKeyDown);
+      window.removeEventListener('keyup', onKeyUp);
+      window.removeEventListener('blur', clear);
+    };
   }, []);
 
   // ---- Buildings ---------------------------------------------------------
