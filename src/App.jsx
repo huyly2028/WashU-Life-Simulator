@@ -1,5 +1,6 @@
 import { useReducer } from 'react';
 import { gameReducer, createInitialState } from './state/gameReducer.js';
+import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
 import './styles/App.css';
 
@@ -9,26 +10,16 @@ export default function App() {
   const [state] = useReducer(gameReducer, undefined, createInitialState);
 
   return (
-    <div className="app">
-      <header className="app__header">
-        <p className="wordmark">
-          <span className="wordmark__small">Freshman Year</span>
-          <span className="wordmark__big">at WashU</span>
-        </p>
-      </header>
+    <div className="game">
+      <h1 className="visually-hidden">Freshman Year at WashU</h1>
+      <CampusMap location={state.location} />
 
-      <main className="app__main">
-        <section className="panel card hud" aria-labelledby="hud-title">
-          <h2 id="hud-title" className="card__title">
-            How you're doing
-          </h2>
+      {/* HUD floats over the map; pointer events pass through the gaps. */}
+      <div className="hud">
+        <section className="panel hud__card" aria-label="Your stats">
           <StatBars stats={state.stats} />
         </section>
-
-        <section className="panel card map-placeholder" aria-label="Campus map">
-          <p>[Campus map goes here]</p>
-        </section>
-      </main>
+      </div>
     </div>
   );
 }

@@ -1,0 +1,43 @@
+/* The window onto the map. The map itself is bigger than the screen and
+   is moved with a transform (the camera), never scrolled. */
+.map-viewport {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background: var(--green-500);
+  touch-action: none; /* touch-drag pans the map instead of the page */
+  user-select: none;
+  -webkit-user-select: none;
+}
+
+.map-world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;
+  will-change: transform;
+  background: var(--green-500);
+}
+
+.map-ground {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 0;
+  display: block;
+  image-rendering: pixelated;
+}
+
+.map-sprite {
+  position: absolute;
+  display: block;
+  pointer-events: none;
+  image-rendering: pixelated;
+}
+
+.player {
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}

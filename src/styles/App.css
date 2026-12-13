@@ -1,62 +1,37 @@
-.app {
-  max-width: 1100px;
-  margin: 0 auto;
-  padding: var(--space-6) var(--space-4) var(--space-8);
+/* Full-screen game: the map fills the window and the HUD floats on top. */
+.game {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
 }
 
-.app__header {
-  margin-bottom: var(--space-6);
-}
-
-/* Original wordmark: stacked pixel type, no logos or seals. */
-.wordmark {
-  margin: 0;
-  display: inline-flex;
-  flex-direction: column;
-  line-height: 1;
-  font-family: var(--font-display);
-}
-.wordmark__small {
-  font-size: var(--text-sm);
-  font-weight: 600;
-  letter-spacing: 0.12em;
-  text-transform: uppercase;
-  color: var(--green-700);
-}
-.wordmark__big {
-  font-size: var(--text-2xl);
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.app__main {
+.hud {
+  position: absolute;
+  top: var(--space-3);
+  left: var(--space-3);
+  z-index: 10;
+  width: 260px;
   display: grid;
-  grid-template-columns: minmax(240px, 300px) 1fr;
-  gap: var(--space-6);
-  align-items: start;
+  gap: var(--space-3);
+  pointer-events: none; /* clicks fall through to the map... */
+}
+.hud > * {
+  pointer-events: auto; /* ...except on the cards themselves */
 }
 
-.card {
-  padding: var(--space-4);
-}
-
-.card__title {
-  font-size: var(--text-md);
-  margin-bottom: var(--space-3);
-}
-
-.map-placeholder {
-  min-height: 420px;
-  display: grid;
-  place-items: center;
-  color: var(--text-muted);
+.hud__card {
+  padding: var(--space-3);
 }
 
 @media (max-width: 720px) {
-  .app__main {
-    grid-template-columns: 1fr;
+  .hud {
+    top: var(--space-2);
+    left: var(--space-2);
+    right: var(--space-2);
+    width: auto;
+    gap: var(--space-2);
   }
-  .map-placeholder {
-    min-height: 260px;
+  .hud__card {
+    padding: var(--space-2);
   }
 }
