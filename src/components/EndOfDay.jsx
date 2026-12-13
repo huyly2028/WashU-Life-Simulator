@@ -7,8 +7,8 @@ import '../styles/Modal.css';
 
 /**
  * "Lights out" card at the end of a day. Shows bedtime and what sleep and
- * the nightly drain will do (effects up front, like actions), plus a peek
- * at tomorrow.
+ * the nightly drain will do (effects up front, like actions), plus which
+ * day is next (its flavor line is on the DayTransition card).
  *
  * Props:
  *   outcome     selectors.sleepOutcome(state): { bedtime, effects }
@@ -40,12 +40,9 @@ export default function EndOfDay({ outcome, dayIndex, early, onSleep, onCancel }
         </div>
 
         {tomorrow && (
-          <>
-            <p className="modal__next">
-              Tomorrow: <strong>{tomorrow.name}</strong> · {formatDate(tomorrow.date)}
-            </p>
-            <p className="modal__flavor">{tomorrow.flavor}</p>
-          </>
+          <p className="modal__next">
+            Tomorrow: <strong>{tomorrow.name}</strong> · {formatDate(tomorrow.date)}
+          </p>
         )}
 
         <div className="modal__actions">

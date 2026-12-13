@@ -28,6 +28,7 @@ import Ending from './components/Ending.jsx';
 import ControlsHint from './components/ControlsHint.jsx';
 import DialogueModal from './components/DialogueModal.jsx';
 import ActionResult from './components/ActionResult.jsx';
+import DayTransition from './components/DayTransition.jsx';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -79,9 +80,9 @@ export default function App() {
   };
 
   // Real St. Louis weather for the whole year, fetched once. Not game state
-  // (never saved; refetched on load). Until it arrives, or if it fails,
-  // every day is neutral.
-  const [weatherByDate, setWeatherByDate] = useState({});
+  // (never saved; refetched on load). null while loading; until it arrives,
+  // or if it fails, every day is neutral.
+  const [weatherByDate, setWeatherByDate] = useState(null);
   useEffect(() => {
     const ctrl = new AbortController();
     fetchYearWeather(ctrl.signal).then(setWeatherByDate);
@@ -89,14 +90,18 @@ export default function App() {
   }, []);
 
   const day = currentDay(state); // null after the last day of the year
-  const weather = describeWeather(day && weatherByDate[day.date]);
+  const weather = describeWeather(day && weatherByDate?.[day.date]);
+  // The day transition card shows once at the start of each day (including
+  // the first, and after loading). Not saved.
+  const [cardSeenFor, setCardSeenFor] = useState(-1);
+  const showDayCard = day !== null && cardSeenFor !== state.dayIndex;
   const dayOver = day !== null && isDayOver(state);
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
   // Start-of-day encounters open by themselves, one after another. Held in
   // `dialogue` once open, so the modal stays on its reply after the choice
   // takes it off the queue.
-  const morning = day && !dialogue && !openLocation ? nextMorningEncounter(state) : null;
+  const morning = day && !showDayCard && !dialogue && !openLocation ? nextMorningEncounter(state) : null;
   useEffect(() => {
     if (morning) setDialogue({ id: morning.id, enter: null });
   }, [morning]);
@@ -232,7 +237,12 @@ export default function App() {
     dispatch({ type: 'END_DAY', rolls: { randomChance: Math.random(), randomPick: Math.random() } });
     setEndingEarly(false);
     setOpenLocation(null);
-    // The player wakes up in their room; put keyboard focus there too.
+  };
+
+  // Closing the day card starts the day. The player wakes up in their room;
+  // put keyboard focus there too.
+  const handleStartDay = () => {
+    setCardSeenFor(state.dayIndex);
     requestAnimationFrame(() =>
       document.querySelector('.building[data-location="room"]')?.focus({ preventScroll: true }),
     );
@@ -240,6 +250,7 @@ export default function App() {
 
   const handleRestart = () => {
     dispatch({ type: 'RESET' });
+    setCardSeenFor(-1);
     setEndingEarly(false);
     setOpenLocation(null);
   };
@@ -261,7 +272,7 @@ export default function App() {
         location={state.location}
         spawnKey={state.dayIndex}
         interactiveIds={interactiveIds}
-        controlsEnabled={!openLocation && !dialogue && !dayOver && !endingEarly && day !== null}
+        controlsEnabled={!openLocation && !dialogue && !dayOver && !endingEarly && !showDayCard && day !== null}
         insets={insets}
         npcs={npcsOnMap}
         markedLocations={markedLocations}
@@ -297,7 +308,7 @@ export default function App() {
         </section>
       </div>
 
-      {state.dayIndex === 0 && !hintDismissed && !openLocation && (
+      {state.dayIndex === 0 && !hintDismissed && !openLocation && !showDayCard && (
         <ControlsHint onClose={() => setHintDismissed(true)} />
       )}
 
@@ -333,6 +344,16 @@ export default function App() {
           early={!dayOver}
           onSleep={handleSleep}
           onCancel={() => setEndingEarly(false)}
+        />
+      )}
+
+      {showDayCard && (
+        <DayTransition
+          key={state.dayIndex}
+          day={day}
+          dayIndex={state.dayIndex}
+          weather={weatherByDate === null ? null : weather}
+          onStart={handleStartDay}
         />
       )}
 
