@@ -358,7 +358,10 @@ export default function CampusMap({
     lookRef.current = null;
     const route = routeFrom(playerRef.current, locationId);
     if (L.reducedMotion || route.length < 2) {
-      const at = sampleAutoWalk(createAutoWalk(route, locationId));
+      // Reduced motion: no walk, just appear at the door (the walk's end).
+      const jump = createAutoWalk(route, locationId);
+      jump.elapsed = jump.duration;
+      const at = sampleAutoWalk(jump);
       Object.assign(playerRef.current, { x: at.x, y: at.y, frame: 0 }, at.dir && { dir: at.dir });
       L.onEnter?.(locationId);
       return;
