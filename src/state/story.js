@@ -5,7 +5,7 @@
 import { ENCOUNTERS } from '../data/encounters.js';
 import { NPCS } from '../data/npcs.js';
 import { CALENDAR } from '../data/calendar.js';
-import { RELATIONSHIP_MIN, RELATIONSHIP_MAX } from '../data/rules.js';
+import { RELATIONSHIP_MIN, RELATIONSHIP_MAX, HUY_MOVES_OUT_AT } from '../data/rules.js';
 
 export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map((e) => [e.id, e]));
 
@@ -28,6 +28,7 @@ export const initialRelationships = () =>
 const REQUIREMENTS = {
   relationship: (state, ranges) =>
     Object.entries(ranges).every(([npc, range]) => inRange(state.relationships[npc] ?? 0, range)),
+  flag: (state, name) => Boolean(state.flags[name]),
 };
 
 export function meetsRequires(state, encounter) {
@@ -36,7 +37,20 @@ export function meetsRequires(state, encounter) {
 
 // Rules that aren't written as `requires` in the data (each explained where
 // it's added).
-const IMPLICIT_RULES = [];
+const IMPLICIT_RULES = [
+  // Once Huy has moved out they stop appearing.
+  (state, e) => !(e.npc === 'roommate' && state.flags.huyMovedOut),
+];
+
+// Rules for specific choices that the data describes only in a `note`.
+const AFTER_CHOICE_RULES = {
+  // "Try again" cancels the room change only if Huy's score ends above -5;
+  // otherwise Huy moves out anyway.
+  'huy-room-change': (next, choice) =>
+    !choice.setFlag && next.relationships.roommate <= HUY_MOVES_OUT_AT
+      ? { ...next, flags: { ...next.flags, huyMovedOut: true } }
+      : next,
+};
 
 // Whether an encounter can play now: not played yet, and every condition met.
 export function isEligible(state, encounter) {
@@ -93,7 +107,10 @@ export function applyChoiceToStory(state, encounter, choice) {
     next.relationships = relationships;
   }
 
+  if (choice.setFlag) next.flags = { ...next.flags, [choice.setFlag]: true };
+
   if (encounter) {
+    next = AFTER_CHOICE_RULES[encounter.id]?.(next, choice) ?? next;
     next.seenEncounters = [...next.seenEncounters, encounter.id];
     next.morningQueue = next.morningQueue.filter((id) => id !== encounter.id);
   }

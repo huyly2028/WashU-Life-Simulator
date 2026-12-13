@@ -18,3 +18,7 @@ export const NIGHTLY_DRAIN = 3;
 // Hidden relationship score with each NPC.
 export const RELATIONSHIP_MIN = -10;
 export const RELATIONSHIP_MAX = 10;
+
+// Huy's room change (spring): "try again" only keeps Huy if their score ends
+// above this.
+export const HUY_MOVES_OUT_AT = -5;

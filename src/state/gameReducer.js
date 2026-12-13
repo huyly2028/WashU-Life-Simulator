@@ -21,6 +21,7 @@ export function createInitialState() {
     // Story (see state/story.js)
     relationships: initialRelationships(), // npc id -> -10..10
     seenEncounters: [], // encounter ids already played (each plays once)
+    flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
   };
   return startDay(state);
