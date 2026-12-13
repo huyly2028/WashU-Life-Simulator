@@ -44,6 +44,13 @@
   image-rendering: pixelated;
 }
 
+.student {
+  position: absolute;
+  pointer-events: none;
+  background-repeat: no-repeat;
+  image-rendering: pixelated;
+}
+
 .map-viewport {
   cursor: grab;
 }

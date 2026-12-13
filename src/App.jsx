@@ -19,6 +19,7 @@ import { EVENT_BY_ID, rollSurpriseEvent } from './state/events.js';
 import { SURPRISE_EVENT_CHANCE } from './data/rules.js';
 import { describeWeather, fetchYearWeather } from './api/weather.js';
 import { placeNpcs } from './game/npcPlacement.js';
+import { crowdSize } from './game/crowd.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
 import ClockHUD from './components/ClockHUD.jsx';
@@ -278,6 +279,7 @@ export default function App() {
         markedLocations={markedLocations}
         bark={bark}
         facingNpc={dialogue?.npc ?? null}
+        crowd={day ? crowdSize({ dayIndex: state.dayIndex, dayId: day.id, hour: state.hour, snow: weather.snow }) : 0}
         onWalkStart={() => setOpenLocation(null)}
         onEnter={handleEnter}
         onTalk={handleTalk}

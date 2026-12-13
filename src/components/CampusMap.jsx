@@ -21,6 +21,7 @@ import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
 import PlayerToken, { FRAME_H, paintPlayer } from './PlayerToken.jsx';
 import NpcToken, { npcFacing } from './NpcToken.jsx';
+import AmbientStudents from './AmbientStudents.jsx';
 import '../styles/CampusMap.css';
 
 // Whole-number map scale: 2x normally, 3x on very wide screens. Never fractional.
@@ -113,6 +114,8 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  *                    waits inside with no one standing outside)
  *   bark             { npcId, text, key }: a line to show over that NPC
  *   facingNpc        npc id to turn toward the player (their dialogue is open)
+ *   crowd            how many ambient students are out (game/crowd.js
+ *                    crowdSize); a new crowd each day (spawnKey)
  *   onWalkStart      called when the player sets off for another building
  *   onEnter          called with a location id when the player enters a
  *                    building (E/Enter/Space at its door, a click on the
@@ -130,6 +133,7 @@ export default function CampusMap({
   markedLocations = [],
   bark = null,
   facingNpc = null,
+  crowd = 0,
   onWalkStart,
   onEnter,
   onTalk,
@@ -659,6 +663,7 @@ export default function CampusMap({
             </span>
           );
         })}
+        <AmbientStudents count={crowd} crowdKey={spawnKey} scale={scale} reducedMotion={reducedMotion} />
         <PlayerToken player={playerRef.current} scale={scale} ref={playerElRef} />
         {nearBuilding && (
           // Also a button, so touch players can tap it to go in.
