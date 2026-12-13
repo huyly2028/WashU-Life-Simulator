@@ -2,7 +2,7 @@ import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
 import { DAY_START_HOUR, ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL, STANDING_START } from '../data/rules.js';
 import { CALENDAR } from '../data/calendar.js';
 import { LOCATIONS } from '../data/locations.js';
-import { actionBlocker, sleepOutcome } from './selectors.js';
+import { actionBlocker, actionEffects, sleepOutcome } from './selectors.js';
 import { EVENT_BY_ID, canFireEvent } from './events.js';
 import {
   ENCOUNTER_BY_ID,
@@ -92,7 +92,7 @@ export function gameReducer(state, action) {
       if (!chosen || actionBlocker(state, chosen)) return state;
       return {
         ...state,
-        stats: applyEffects(state.stats, chosen.effects),
+        stats: applyEffects(state.stats, actionEffects(state, chosen).effects),
         hour: state.hour + chosen.hours,
         actionsLeft: state.actionsLeft - 1,
       };

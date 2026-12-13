@@ -60,6 +60,11 @@ export default function LocationPanel({ locationId, actions, onChoose, onClose, 
                 </span>
                 <span className="action-card__text">{a.text}</span>
                 <EffectChips effects={a.effects} />
+                {a.notes?.map((n) => (
+                  <span key={n} className="action-card__note">
+                    {n}
+                  </span>
+                ))}
                 {!a.available && <span className="action-card__reason">{a.reason}</span>}
               </button>
             </li>

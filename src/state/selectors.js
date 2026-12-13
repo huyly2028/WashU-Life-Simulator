@@ -16,6 +16,7 @@ import {
   SLEEP_ENERGY_BASE,
   SLEEP_ENERGY_LOST_PER_HOUR,
   NIGHTLY_DRAIN,
+  TIRED_ENERGY_BELOW,
 } from '../data/rules.js';
 
 // 'good' | 'warn' | 'low' — drives the stat bar color.
@@ -57,11 +58,30 @@ export function isActionVisible(state, action) {
   return true;
 }
 
-// The actions at a location, each with { available, reason } attached.
+/**
+ * What an action will actually do right now: its listed effects adjusted by
+ * the stat interactions (and, from App, today's weather). Returns
+ * { effects, notes }, where notes say why the numbers changed. The location
+ * panel previews exactly this and DO_ACTION applies exactly this, so the
+ * preview never lies.
+ */
+export function actionEffects(state, action) {
+  const effects = { ...action.effects };
+  const notes = [];
+  // Too tired to focus: studying gives half the Smarts (rounded down).
+  if (action.study && effects.smarts > 0 && state.stats.energy < TIRED_ENERGY_BELOW) {
+    effects.smarts = Math.floor(effects.smarts / 2);
+    notes.push('Too tired to focus: half Smarts');
+  }
+  return { effects, notes };
+}
+
+// The actions at a location, each with { available, reason } attached and
+// `effects` adjusted for right now (`notes` say how).
 export function locationActions(state, locationId) {
   return (LOCATIONS[locationId]?.actions ?? []).filter((a) => isActionVisible(state, a)).map((action) => {
     const reason = actionBlocker(state, action);
-    return { ...action, available: reason === null, reason };
+    return { ...action, ...actionEffects(state, action), available: reason === null, reason };
   });
 }
 

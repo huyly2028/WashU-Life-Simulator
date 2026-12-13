@@ -9,6 +9,7 @@ import { NPCS } from './npcs.js';
 //   effects  stat changes, shown to the player before they choose
 //   text     one line shown with the action (placeholder until real copy)
 //   result   optional line shown after doing it
+//   study    true for studying: half Smarts when Energy is low (rules.js)
 //   requires optional; the action only shows when it's met:
 //              { unlocked: id } needs that unlock from an encounter choice,
 //              { notFlag: name } hides it once that story flag is set
@@ -32,6 +33,7 @@ export const LOCATIONS = {
       // npcs.js.
       {
         id: 'studyWithHuy',
+        study: true,
         label: `Study with ${NPCS.roommate.name}`,
         hours: 3,
         effects: { smarts: 12, energy: -7, mental: -1 },
@@ -47,9 +49,9 @@ export const LOCATIONS = {
     place: 'Main campus',
     blurb: '[Placeholder: the library]',
     actions: [
-      { id: 'study', label: 'Study session', hours: 3, effects: { smarts: 10, energy: -8, mental: -3 }, text: '[Notes and highlighters]' },
-      { id: 'group-project', label: 'Group project', hours: 4, effects: { smarts: 8, mental: 3, energy: -10 }, text: '[Group chat comes alive]' },
-      { id: 'cram', label: 'Cram', hours: 6, effects: { smarts: 18, energy: -18, mental: -8 }, text: '[Coffee number three]' },
+      { id: 'study', study: true, label: 'Study session', hours: 3, effects: { smarts: 10, energy: -8, mental: -3 }, text: '[Notes and highlighters]' },
+      { id: 'group-project', study: true, label: 'Group project', hours: 4, effects: { smarts: 8, mental: 3, energy: -10 }, text: '[Group chat comes alive]' },
+      { id: 'cram', study: true, label: 'Cram', hours: 6, effects: { smarts: 18, energy: -18, mental: -8 }, text: '[Coffee number three]' },
     ],
   },
 
@@ -60,7 +62,7 @@ export const LOCATIONS = {
     actions: [
       { id: 'meal', label: 'Grab a meal', hours: 1, effects: { energy: 8, physical: 3 }, text: '[Tray of food]' },
       { id: 'late-night', label: 'Late-night food', hours: 1, effects: { mental: 5, energy: 4, physical: -4 }, text: '[Fries at 11 PM]' },
-      { id: 'coffee-study', label: 'Coffee and homework', hours: 2, effects: { smarts: 5, energy: 3, physical: -1 }, text: '[Corner table]' },
+      { id: 'coffee-study', study: true, label: 'Coffee and homework', hours: 2, effects: { smarts: 5, energy: 3, physical: -1 }, text: '[Corner table]' },
     ],
   },
 
@@ -93,7 +95,7 @@ export const LOCATIONS = {
     actions: [
       { id: 'walk', label: 'Walk the quad', hours: 1, effects: { mental: 6, physical: 3 }, text: '[Leaves underfoot]' },
       { id: 'campus-event', label: 'Campus event', hours: 3, effects: { mental: 8, energy: -5 }, text: '[Tents on the lawn]' },
-      { id: 'read-lawn', label: 'Read on the lawn', hours: 2, effects: { smarts: 5, mental: 5, energy: -2 }, text: '[Book and blanket]' },
+      { id: 'read-lawn', study: true, label: 'Read on the lawn', hours: 2, effects: { smarts: 5, mental: 5, energy: -2 }, text: '[Book and blanket]' },
     ],
   },
 
@@ -102,7 +104,7 @@ export const LOCATIONS = {
     place: 'Danforth University Center',
     blurb: '[Placeholder: the student center]',
     actions: [
-      { id: 'tisch-study', label: 'Study in Tisch Commons', hours: 3, effects: { smarts: 8, energy: -6, mental: -1 }, text: '[Big windows, busy tables]' },
+      { id: 'tisch-study', study: true, label: 'Study in Tisch Commons', hours: 3, effects: { smarts: 8, energy: -6, mental: -1 }, text: '[Big windows, busy tables]' },
       { id: 'hang-out', label: 'Hang out', hours: 2, effects: { mental: 7, energy: -3 }, text: '[Running into people]' },
       { id: 'flyers', label: 'Browse club flyers', hours: 1, effects: { mental: 2 }, text: '[A wall of flyers]' },
     ],

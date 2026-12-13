@@ -38,6 +38,11 @@ export const STANDING_HIGH_MIN = 7;
 export const BARK_LOW_MAX = -4;
 export const BARK_HIGH_MIN = 4;
 
+// Stat interactions (state/selectors.js actionEffects, story.js TRIGGERS).
+export const TIRED_ENERGY_BELOW = 20; // study actions give half Smarts
+export const BURNOUT_MENTAL_BELOW = 25; // burnout event at the start of a day
+export const SICK_PHYSICAL_BELOW = 25; // "you got sick" event: the day's actions are lost
+
 // Start-of-day check for trigger: "lowMental" encounters (Poppy's check-in).
 export const LOW_MENTAL_TRIGGER = 35;
 

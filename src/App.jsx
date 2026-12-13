@@ -214,8 +214,8 @@ export default function App() {
     const action = locationActions(state, openLocation).find((a) => a.id === actionId);
     dispatch({ type: 'DO_ACTION', actionId });
     closePanel();
-    if (action?.result) {
-      setActionResult({ key: Date.now(), label: action.label, text: action.result, effects: action.effects });
+    if (action?.result || action?.notes.length) {
+      setActionResult({ key: Date.now(), label: action.label, text: action.result, notes: action.notes, effects: action.effects });
     }
     const event = rollSurpriseEvent(state, openLocation, weather, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
     if (event) setDialogue({ event: event.id, location: openLocation, weather });
