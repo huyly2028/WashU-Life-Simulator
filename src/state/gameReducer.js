@@ -1,7 +1,5 @@
 import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
-
-export const DAY_START_HOUR = 8; // 8:00 AM
-export const ACTIONS_PER_DAY = 3;
+import { DAY_START_HOUR, ACTIONS_PER_DAY } from '../data/rules.js';
 
 export const clampStat = (value) => Math.min(STAT_MAX, Math.max(STAT_MIN, value));
 

@@ -1,0 +1,154 @@
+/* Desktop: a column docked to the right edge, sliding in from the side. */
+.location-panel {
+  position: absolute;
+  top: var(--space-3);
+  right: var(--space-3);
+  z-index: 20;
+  width: 360px;
+  max-height: calc(100% - var(--space-3) * 2);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: var(--space-4);
+  animation: panel-in var(--dur-med) var(--ease-out);
+}
+
+@keyframes panel-in {
+  from {
+    transform: translateX(calc(100% + var(--space-3)));
+  }
+}
+
+.location-panel__header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-3);
+}
+
+.location-panel__place {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green-700);
+}
+
+.location-panel__title {
+  font-size: var(--text-xl);
+  color: var(--accent);
+}
+.location-panel__title:focus {
+  outline: none; /* focused by script for screen readers, not a control */
+}
+
+.location-panel__blurb,
+.location-panel__empty {
+  margin: var(--space-2) 0 var(--space-3);
+  color: var(--text-muted);
+}
+
+.action-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: var(--space-3);
+}
+
+/* Each action is a chunky pixel card. */
+.action-card {
+  display: grid;
+  gap: var(--space-1);
+  width: 100%;
+  padding: var(--space-2) var(--space-3) var(--space-3);
+  text-align: left;
+  background: var(--cream-100);
+  border: var(--px) solid var(--ink-900);
+  box-shadow: var(--panel-bevel), 0 var(--px) 0 var(--ink-900);
+  cursor: pointer;
+  transition:
+    transform var(--dur-fast) var(--ease-out),
+    box-shadow var(--dur-fast) var(--ease-out),
+    background-color var(--dur-fast) var(--ease-out);
+}
+.action-card:hover:not(:disabled) {
+  background: var(--cream-50);
+  transform: translateY(calc(var(--px) * -1));
+  box-shadow: var(--panel-bevel), 0 calc(var(--px) * 2) 0 var(--ink-900);
+}
+.action-card:active:not(:disabled) {
+  transform: translateY(var(--px));
+  box-shadow: var(--panel-bevel), 0 0 0 var(--ink-900);
+}
+.action-card:disabled {
+  cursor: not-allowed;
+  background: var(--cream-200);
+  box-shadow: none;
+}
+.action-card:disabled > :not(.action-card__reason) {
+  opacity: 0.5;
+}
+
+.action-card__top {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.action-card__label {
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  font-weight: 600;
+}
+
+/* Duration tag: a tiny dark pill with square corners. */
+.action-card__hours {
+  flex: none;
+  padding: 1px 6px 2px;
+  background: var(--ink-900);
+  color: var(--cream-50);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  line-height: 1.1;
+}
+
+.action-card__text {
+  color: var(--text-muted);
+  font-size: var(--text-md);
+  line-height: 1.1;
+}
+
+.action-card .effect-chips {
+  margin-top: var(--space-1);
+}
+
+.action-card__reason {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--red-700);
+}
+
+/* Phones: a bottom sheet that slides up over the lower part of the map. */
+@media (max-width: 720px) {
+  .location-panel {
+    top: auto;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    width: auto;
+    max-height: 58%;
+    padding: var(--space-3);
+    border-bottom: 0;
+    animation-name: sheet-in;
+  }
+  @keyframes sheet-in {
+    from {
+      transform: translateY(100%);
+    }
+  }
+  .location-panel__title {
+    font-size: var(--text-lg);
+  }
+}

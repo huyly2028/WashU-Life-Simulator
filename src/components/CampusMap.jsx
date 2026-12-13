@@ -52,6 +52,7 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
       type="button"
       className="building"
       aria-label={b.name}
+      data-location={b.location}
       style={{ left: b.x * s, top: (b.bottom - b.h) * s, width: b.w * s, height: b.h * s, zIndex: b.bottom }}
       onClick={() => onActivate(b.location)}
       onPointerEnter={() => onHover(b.id, false)}

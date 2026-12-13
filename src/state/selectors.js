@@ -1,4 +1,6 @@
 import { STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
+import { LOCATIONS } from '../data/locations.js';
+import { DAY_END_HOUR } from '../data/rules.js';
 
 // 'good' | 'warn' | 'low' — drives the stat bar color.
 export function statLevel(value) {
@@ -17,4 +19,19 @@ const BUILDING_CONDITIONS = {
 export function isBuildingInteractive(state, building) {
   const condition = building.interactiveWhen;
   return !condition || Boolean(BUILDING_CONDITIONS[condition]?.(state));
+}
+
+// Why an action can't be taken right now, or null if it can.
+export function actionBlocker(state, action) {
+  if (state.actionsLeft <= 0) return 'No actions left today';
+  if (state.hour + action.hours > DAY_END_HOUR) return 'Not enough time left today';
+  return null;
+}
+
+// The actions at a location, each with { available, reason } attached.
+export function locationActions(state, locationId) {
+  return (LOCATIONS[locationId]?.actions ?? []).map((action) => {
+    const reason = actionBlocker(state, action);
+    return { ...action, available: reason === null, reason };
+  });
 }
