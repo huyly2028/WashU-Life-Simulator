@@ -14,3 +14,7 @@ export const SLEEP_ENERGY_LOST_PER_HOUR = 6; // ...minus this per hour later
 
 // Small cost every night to every stat, so idling isn't free.
 export const NIGHTLY_DRAIN = 3;
+
+// Hidden relationship score with each NPC.
+export const RELATIONSHIP_MIN = -10;
+export const RELATIONSHIP_MAX = 10;

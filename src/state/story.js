@@ -1,0 +1,114 @@
+// Encounter logic: which encounters can happen, and what a choice does.
+// Pure functions over game state; the reducer and the UI both use them.
+// All content (lines, choices, numbers) lives in data/encounters.js.
+
+import { ENCOUNTERS } from '../data/encounters.js';
+import { NPCS } from '../data/npcs.js';
+import { CALENDAR } from '../data/calendar.js';
+import { RELATIONSHIP_MIN, RELATIONSHIP_MAX } from '../data/rules.js';
+
+export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map((e) => [e.id, e]));
+
+const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
+const inRange = (v, [min, max]) => v >= min && v <= max;
+
+// Starting relationship for every NPC that has one (club leaders and bigs
+// use standing instead).
+export const initialRelationships = () =>
+  Object.fromEntries(
+    Object.entries(NPCS)
+      .filter(([, npc]) => npc.start !== undefined)
+      .map(([id, npc]) => [id, npc.start]),
+  );
+
+// ---- requires ------------------------------------------------------------
+// One checker per `requires` key. Every key on an encounter must pass. A key
+// with no checker counts as unmet, so content that needs a system that
+// isn't built yet simply doesn't appear.
+const REQUIREMENTS = {
+  relationship: (state, ranges) =>
+    Object.entries(ranges).every(([npc, range]) => inRange(state.relationships[npc] ?? 0, range)),
+};
+
+export function meetsRequires(state, encounter) {
+  return Object.entries(encounter.requires ?? {}).every(([key, value]) => REQUIREMENTS[key]?.(state, value) ?? false);
+}
+
+// Rules that aren't written as `requires` in the data (each explained where
+// it's added).
+const IMPLICIT_RULES = [];
+
+// Whether an encounter can play now: not played yet, and every condition met.
+export function isEligible(state, encounter) {
+  return (
+    !state.seenEncounters.includes(encounter.id) &&
+    meetsRequires(state, encounter) &&
+    IMPLICIT_RULES.every((rule) => rule(state, encounter))
+  );
+}
+
+const todayId = (state) => CALENDAR[state.dayIndex]?.id ?? null;
+
+// ---- When encounters happen ----------------------------------------------
+
+// Start-of-day encounters (location: null), decided once when the day
+// begins. The reducer stores the result as state.morningQueue, so an
+// encounter whose condition only becomes true later in the day doesn't
+// suddenly pop up at 4 PM.
+export function morningEncounterIds(state) {
+  const day = todayId(state);
+  return ENCOUNTERS.filter((e) => e.day === day && e.location === null && isEligible(state, e)).map((e) => e.id);
+}
+
+// The next start-of-day encounter still to play (conditions are checked
+// again, since an earlier one in the queue may have changed things).
+export function nextMorningEncounter(state) {
+  return state.morningQueue.map((id) => ENCOUNTER_BY_ID[id]).find((e) => e && isEligible(state, e)) ?? null;
+}
+
+// Encounters waiting at buildings today. Checked live: a choice made this
+// morning can make one appear (e.g. picking a recruitment track).
+export function waitingEncounters(state) {
+  const day = todayId(state);
+  return ENCOUNTERS.filter((e) => e.day === day && e.location !== null && isEligible(state, e));
+}
+
+export const encountersAt = (state, locationId) => waitingEncounters(state).filter((e) => e.location === locationId);
+
+// ---- Choices ---------------------------------------------------------------
+
+/**
+ * What a choice does to everything except stats (the reducer applies those).
+ * Returns a new state; never mutates.
+ */
+export function applyChoiceToStory(state, encounter, choice) {
+  let next = { ...state };
+
+  // Relationship deltas, clamped to -10..10.
+  if (choice.relationship && Object.keys(choice.relationship).length) {
+    const relationships = { ...next.relationships };
+    for (const [npc, delta] of Object.entries(choice.relationship)) {
+      relationships[npc] = clamp((relationships[npc] ?? 0) + delta, RELATIONSHIP_MIN, RELATIONSHIP_MAX);
+    }
+    next.relationships = relationships;
+  }
+
+  if (encounter) {
+    next.seenEncounters = [...next.seenEncounters, encounter.id];
+    next.morningQueue = next.morningQueue.filter((id) => id !== encounter.id);
+  }
+  return next;
+}
+
+// ---- Portrait expression ---------------------------------------------------
+
+// Neutral while the line is up; after a choice, happy if it raised the
+// relationship, upset if it lowered it, neutral if unchanged.
+export function expressionAfter(encounter, choice) {
+  const delta = choice?.relationship?.[encounter.npc] ?? 0;
+  if (delta > 0) return 'happy';
+  if (delta < 0) return 'upset';
+  return 'neutral';
+}
+
+export const expressionBefore = () => 'neutral';

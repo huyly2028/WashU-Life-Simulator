@@ -2,6 +2,7 @@ import { useEffect, useReducer, useState } from 'react';
 import { gameReducer, createInitialState } from './state/gameReducer.js';
 import { currentDay, isBuildingInteractive, isDayOver, locationActions, sleepOutcome } from './state/selectors.js';
 import { BUILDINGS } from './data/mapLayout.js';
+import { ENCOUNTER_BY_ID, encountersAt, expressionAfter, expressionBefore, nextMorningEncounter } from './state/story.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
 import ClockHUD from './components/ClockHUD.jsx';
@@ -9,6 +10,7 @@ import LocationPanel from './components/LocationPanel.jsx';
 import EndOfDay from './components/EndOfDay.jsx';
 import YearOver from './components/YearOver.jsx';
 import ControlsHint from './components/ControlsHint.jsx';
+import DialogueModal from './components/DialogueModal.jsx';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -27,6 +29,9 @@ export default function App() {
   const [endingEarly, setEndingEarly] = useState(false);
   // The first-day controls hint, until the player enters a building or closes it.
   const [hintDismissed, setHintDismissed] = useState(false);
+  // The encounter on screen: { id, enter }. `enter` is the building to go
+  // on into once it's done (null for start-of-day encounters).
+  const [dialogue, setDialogue] = useState(null);
 
   // Tell the camera how much of the screen the HUD and the panel cover, so
   // the player and buildings are never hidden underneath them.
@@ -44,14 +49,42 @@ export default function App() {
   const dayOver = day !== null && isDayOver(state);
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
+  // Start-of-day encounters open by themselves, one after another. Held in
+  // `dialogue` once open, so the modal stays on its reply after the choice
+  // takes it off the queue.
+  const morning = day && !dialogue && !openLocation ? nextMorningEncounter(state) : null;
+  useEffect(() => {
+    if (morning) setDialogue({ id: morning.id, enter: null });
+  }, [morning]);
+
+  // Go on into a building: anything waiting there plays first (one at a
+  // time), then the location panel opens.
+  const goInto = (locationId) => {
+    const waiting = encountersAt(state, locationId);
+    if (waiting.length) {
+      setDialogue({ id: waiting[0].id, enter: locationId });
+      return;
+    }
+    if (interactiveIds.includes(BUILDINGS.find((b) => b.location === locationId)?.id)) setOpenLocation(locationId);
+  };
+
   // Entering a building is the only time the player's location is written
   // to game state; walking around between buildings is map-only.
-  // Phase 3: a waiting encounter plays here first, then the panel opens.
   const handleEnter = (locationId) => {
     if (locationId !== state.location) dispatch({ type: 'TRAVEL', location: locationId });
-    setOpenLocation(locationId);
     setHintDismissed(true);
+    goInto(locationId);
   };
+
+  const handleDialogueChoose = (choice) => dispatch({ type: 'RESOLVE_ENCOUNTER', id: dialogue.id, choice });
+
+  const handleDialogueDone = () => {
+    const { enter } = dialogue;
+    setDialogue(null);
+    if (enter) goInto(enter);
+  };
+
+  const dialogueEncounter = dialogue && ENCOUNTER_BY_ID[dialogue.id];
 
   const closePanel = () => {
     const id = openLocation;
@@ -106,7 +139,7 @@ export default function App() {
         location={state.location}
         spawnKey={state.dayIndex}
         interactiveIds={interactiveIds}
-        controlsEnabled={!openLocation && !dayOver && !endingEarly && day !== null}
+        controlsEnabled={!openLocation && !dialogue && !dayOver && !endingEarly && day !== null}
         insets={insets}
         onWalkStart={() => setOpenLocation(null)}
         onEnter={handleEnter}
@@ -146,7 +179,19 @@ export default function App() {
         />
       )}
 
-      {(dayOver || endingEarly) && (
+      {dialogueEncounter && (
+        <DialogueModal
+          key={dialogue.id}
+          encounter={dialogueEncounter}
+          expressionFor={(choice) =>
+            choice ? expressionAfter(dialogueEncounter, choice) : expressionBefore(dialogueEncounter, state)
+          }
+          onChoose={handleDialogueChoose}
+          onDone={handleDialogueDone}
+        />
+      )}
+
+      {(dayOver || endingEarly) && !dialogue && (
         <EndOfDay
           outcome={sleepOutcome(state)}
           dayIndex={state.dayIndex}

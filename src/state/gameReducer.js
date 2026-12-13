@@ -2,6 +2,7 @@ import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
 import { DAY_START_HOUR, ACTIONS_PER_DAY } from '../data/rules.js';
 import { LOCATIONS } from '../data/locations.js';
 import { actionBlocker, sleepOutcome } from './selectors.js';
+import { ENCOUNTER_BY_ID, applyChoiceToStory, initialRelationships, isEligible, morningEncounterIds } from './story.js';
 
 export const clampStat = (value) => Math.min(STAT_MAX, Math.max(STAT_MIN, value));
 
@@ -10,13 +11,24 @@ export const clampStat = (value) => Math.min(STAT_MAX, Math.max(STAT_MIN, value)
  * call it and never share nested objects with a previous run.
  */
 export function createInitialState() {
-  return {
+  const state = {
     stats: Object.fromEntries(STATS.map((s) => [s.id, STAT_START])),
     dayIndex: 0, // index into CALENDAR (data/calendar.js)
     hour: DAY_START_HOUR, // fractional hours, 8 = 8:00 AM, 24 = midnight
     actionsLeft: ACTIONS_PER_DAY,
-    location: 'room', // where the player token stands
+    location: 'room', // the last building the player entered
+
+    // Story (see state/story.js)
+    relationships: initialRelationships(), // npc id -> -10..10
+    seenEncounters: [], // encounter ids already played (each plays once)
+    morningQueue: [], // today's start-of-day encounter ids, in order
   };
+  return startDay(state);
+}
+
+// Things decided once as a day begins.
+function startDay(state) {
+  return { ...state, morningQueue: morningEncounterIds(state) };
 }
 
 /**
@@ -58,14 +70,24 @@ export function gameReducer(state, action) {
     // Go to bed: apply sleep and the nightly drain, then wake up in your room
     // at 8 AM on the next calendar day with a fresh set of actions.
     case 'END_DAY':
-      return {
+      return startDay({
         ...state,
         stats: applyEffects(state.stats, sleepOutcome(state).effects),
         dayIndex: state.dayIndex + 1,
         hour: DAY_START_HOUR,
         actionsLeft: ACTIONS_PER_DAY,
         location: 'room',
-      };
+      });
+
+    // The player picked a response in an encounter. Effects, relationship
+    // changes and the rest are applied at once (so reloading can't reroll
+    // a choice once saving exists); the modal then shows the reply.
+    case 'RESOLVE_ENCOUNTER': {
+      const encounter = ENCOUNTER_BY_ID[action.id];
+      const choice = encounter?.choices[action.choice];
+      if (!choice || !isEligible(state, encounter)) return state;
+      return applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, encounter, choice);
+    }
 
     case 'APPLY_EFFECTS':
       return { ...state, stats: applyEffects(state.stats, action.effects) };
