@@ -1,5 +1,6 @@
 import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
-import { DAY_START_HOUR, ACTIONS_PER_DAY } from '../data/rules.js';
+import { DAY_START_HOUR, ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL } from '../data/rules.js';
+import { CALENDAR } from '../data/calendar.js';
 import { LOCATIONS } from '../data/locations.js';
 import { actionBlocker, sleepOutcome } from './selectors.js';
 import { ENCOUNTER_BY_ID, applyChoiceToStory, initialRelationships, isEligible, morningEncounterIds } from './story.js';
@@ -22,6 +23,9 @@ export function createInitialState() {
     relationships: initialRelationships(), // npc id -> -10..10
     seenEncounters: [], // encounter ids already played (each plays once)
     unlocked: [], // action ids unlocked by choices (unlock), e.g. 'studyWithHuy'
+    romance: null, // npc id of who you're dating (set once, on Valentine's)
+    raisedAt: {}, // npc id -> choiceCount when their score last went up
+    choiceCount: 0, // encounter choices made so far (a clock for raisedAt)
     flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
   };
@@ -30,7 +34,12 @@ export function createInitialState() {
 
 // Things decided once as a day begins.
 function startDay(state) {
-  return { ...state, morningQueue: morningEncounterIds(state) };
+  let next = state;
+  // Dating someone: a small Mental Health boost every spring morning.
+  if (next.romance && CALENDAR[next.dayIndex]?.semester === 'spring') {
+    next = { ...next, stats: applyEffects(next.stats, { mental: ROMANCE_SPRING_MENTAL }) };
+  }
+  return { ...next, morningQueue: morningEncounterIds(next) };
 }
 
 /**

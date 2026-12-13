@@ -22,3 +22,6 @@ export const RELATIONSHIP_MAX = 10;
 // Huy's room change (spring): "try again" only keeps Huy if their score ends
 // above this.
 export const HUY_MOVES_OUT_AT = -5;
+
+// Dating someone adds this much Mental Health at the start of each spring day.
+export const ROMANCE_SPRING_MENTAL = 2;

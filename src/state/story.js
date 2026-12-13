@@ -29,6 +29,8 @@ const REQUIREMENTS = {
   relationship: (state, ranges) =>
     Object.entries(ranges).every(([npc, range]) => inRange(state.relationships[npc] ?? 0, range)),
   flag: (state, name) => Boolean(state.flags[name]),
+  // null = not dating anyone; an npc id = dating them.
+  romance: (state, who) => state.romance === who,
 };
 
 export function meetsRequires(state, encounter) {
@@ -84,7 +86,22 @@ export function nextMorningEncounter(state) {
 // morning can make one appear (e.g. picking a recruitment track).
 export function waitingEncounters(state) {
   const day = todayId(state);
-  return ENCOUNTERS.filter((e) => e.day === day && e.location !== null && isEligible(state, e));
+  return onlyOneAsk(state, ENCOUNTERS.filter((e) => e.day === day && e.location !== null && isEligible(state, e)));
+}
+
+// Valentine's: at most one person asks you out. If more than one ask
+// qualifies, the higher relationship asks; on a tie, whoever's score rose
+// most recently. (An "ask" is an encounter with a setRomance choice.)
+const isAsk = (e) => e.choices.some((c) => c.setRomance);
+function onlyOneAsk(state, encounters) {
+  const asks = encounters.filter(isAsk);
+  if (asks.length < 2) return encounters;
+  const score = (e) => [state.relationships[e.npc] ?? 0, state.raisedAt[e.npc] ?? -1];
+  const winner = asks.reduce((best, e) => {
+    const [a, b] = [score(e), score(best)];
+    return a[0] > b[0] || (a[0] === b[0] && a[1] > b[1]) ? e : best;
+  });
+  return encounters.filter((e) => !isAsk(e) || e === winner);
 }
 
 export const encountersAt = (state, locationId) => waitingEncounters(state).filter((e) => e.location === locationId);
@@ -101,11 +118,17 @@ export function applyChoiceToStory(state, encounter, choice) {
   // Relationship deltas, clamped to -10..10.
   if (choice.relationship && Object.keys(choice.relationship).length) {
     const relationships = { ...next.relationships };
+    const raisedAt = { ...next.raisedAt };
     for (const [npc, delta] of Object.entries(choice.relationship)) {
       relationships[npc] = clamp((relationships[npc] ?? 0) + delta, RELATIONSHIP_MIN, RELATIONSHIP_MAX);
+      if (delta > 0) raisedAt[npc] = next.choiceCount; // for the Valentine's tie-break
     }
     next.relationships = relationships;
+    next.raisedAt = raisedAt;
   }
+  next.choiceCount = next.choiceCount + 1;
+
+  if (choice.setRomance) next.romance = choice.setRomance;
 
   if (choice.unlock && !next.unlocked.includes(choice.unlock)) next.unlocked = [...next.unlocked, choice.unlock];
   if (choice.setFlag) next.flags = { ...next.flags, [choice.setFlag]: true };
