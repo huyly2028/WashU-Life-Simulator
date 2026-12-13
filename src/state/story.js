@@ -287,3 +287,47 @@ export function pickBark(state, npcId, last, random) {
   const options = lines.length > 1 ? lines.filter((l) => l !== last) : lines;
   return options[Math.floor(random * options.length)] ?? '…';
 }
+
+// Epilogue keys that come from a story flag (key in npcs.js -> flag name).
+const EPILOGUE_FLAGS = {
+  roomTogether: 'roomTogether',
+  movedOut: 'huyMovedOut',
+  raRec: 'raRec',
+  profRec: 'profRec',
+  declinedBid: 'declinedBid',
+};
+const DECLINED_FLAG = { luke: 'lukeDeclined', poppy: 'poppyDeclined' };
+
+// Whether an NPC belongs on the ending screen: club leaders only for the club
+// you're in, bigs only for the track you rushed. A big also needs you to have
+// joined or turned down the bid: their other lines assume one or the other.
+function inEpilogue(state, npcId) {
+  const npc = NPCS[npcId];
+  if (npc.club) return state.club?.id === npc.club;
+  if (npc.greek) return state.greek?.track === npc.greek && (state.greek.member || Boolean(state.flags.declinedBid));
+  return true;
+}
+
+/**
+ * The NPC's line for the ending screen, or null if they don't get one. Picks
+ * the first key that applies (CLAUDE.md "Epilogues"): a matching flag, then
+ * dating, then declined, then the tier (relationship, or standing for leaders
+ * and bigs, with the bark thresholds). `expression` is the portrait frame:
+ * happy at or above the starting score, upset below it (and if Huy moved out).
+ */
+export function epilogueFor(state, npcId) {
+  const npc = NPCS[npcId];
+  if (!npc?.epilogue || !inEpilogue(state, npcId)) return null;
+  const lines = npc.epilogue;
+  const org = orgOf(npcId);
+  const key =
+    Object.keys(EPILOGUE_FLAGS).find((k) => lines[k] && state.flags[EPILOGUE_FLAGS[k]]) ??
+    (lines.dating && state.romance === npcId ? 'dating' : null) ??
+    (lines.declined && state.flags[DECLINED_FLAG[npcId]] ? 'declined' : null) ??
+    (barkTier({ ...state, romance: null }, npcId));
+  const score = org ? (standingIn(state, org) ?? STANDING_START) : (state.relationships[npcId] ?? 0);
+  const happy = key !== 'movedOut' && score >= (org ? STANDING_START : 0);
+  return { npcId, key, text: lines[key] ?? `[TODO: ${npcId} epilogue "${key}"]`, expression: happy ? 'happy' : 'upset' };
+}
+
+export const epilogues = (state) => Object.keys(NPCS).map((id) => epilogueFor(state, id)).filter(Boolean);

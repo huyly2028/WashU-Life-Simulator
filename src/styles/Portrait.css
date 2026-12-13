@@ -14,6 +14,20 @@
   transition: box-shadow var(--dur-med) var(--ease-out);
 }
 
+/* 1x, for lists (the ending screen). */
+.portrait--small {
+  width: 64px;
+  height: 64px;
+}
+.portrait--small .portrait__initial {
+  font-size: 32px;
+}
+.portrait--small .portrait__mark {
+  top: 0;
+  right: var(--space-1);
+  font-size: 14px;
+}
+
 /* One color per NPC, from the shared palette. */
 .portrait[data-npc='roommate'] { --portrait-bg: var(--green-700); }
 .portrait[data-npc='ra'] { --portrait-bg: var(--slate-700); }

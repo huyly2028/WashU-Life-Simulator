@@ -3,6 +3,14 @@ import { LOCATIONS } from '../data/locations.js';
 import { CALENDAR } from '../data/calendar.js';
 import { BUILDINGS } from '../data/mapLayout.js';
 import {
+  ENDING_BURNOUT_AT,
+  ENDING_EVERYTHING_ENERGY_BELOW,
+  ENDING_DEANS_SMARTS,
+  ENDING_BALANCED_MIN,
+  ENDING_LEGEND_MENTAL,
+  ENDING_LEGEND_SMARTS_BELOW,
+} from '../data/rules.js';
+import {
   DAY_END_HOUR,
   EARLIEST_BEDTIME,
   SLEEP_ENERGY_BASE,
@@ -82,4 +90,21 @@ export function sleepOutcome(state) {
       physical: -NIGHTLY_DRAIN,
     },
   };
+}
+
+/**
+ * Which ending (an id in data/endings.js) the final state earns. Checked in
+ * order, first match wins; thresholds live in data/rules.js. If nothing fits
+ * cleanly, the stronger of Smarts and Mental Health decides between Dean's
+ * List and Social Legend.
+ */
+export function endingId(state) {
+  const { smarts, energy, mental, physical } = state.stats;
+  const all = [smarts, energy, mental, physical];
+  if (Math.min(...all) <= ENDING_BURNOUT_AT) return 'burnout';
+  if (state.club && state.greek?.member && energy < ENDING_EVERYTHING_ENERGY_BELOW) return 'joined-everything';
+  if (smarts >= ENDING_DEANS_SMARTS) return 'deans-list';
+  if (Math.min(...all) >= ENDING_BALANCED_MIN) return 'balanced';
+  if (mental >= ENDING_LEGEND_MENTAL && smarts < ENDING_LEGEND_SMARTS_BELOW) return 'social-legend';
+  return smarts >= mental ? 'deans-list' : 'social-legend';
 }

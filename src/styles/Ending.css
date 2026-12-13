@@ -1,0 +1,77 @@
+/* Ending screen: wider than the other modals to fit the epilogue list. */
+.ending {
+  width: min(640px, 100%);
+}
+
+.ending__text {
+  margin: var(--space-3) 0 0;
+  font-size: var(--text-lg, 1.5rem);
+  line-height: 1.2;
+}
+
+.ending__stats {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+.ending__stats li {
+  display: grid;
+  justify-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  background: var(--surface-sunken);
+  border: var(--px) solid var(--cream-300);
+}
+.ending__stats img {
+  image-rendering: pixelated;
+}
+.ending__stat-label {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  text-align: center;
+}
+.ending__stats strong {
+  font-family: var(--font-display);
+  font-size: var(--text-lg, 1.5rem);
+  color: var(--ink-900);
+}
+
+.ending__heading {
+  margin-top: var(--space-6);
+}
+
+.ending__epilogues {
+  display: grid;
+  gap: var(--space-3);
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.ending__epilogue {
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+}
+.ending__epilogue p {
+  margin: 0;
+  line-height: 1.2;
+}
+
+/* The name on its own line above their epilogue. */
+.ending__name {
+  display: block;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  color: var(--accent);
+}
+
+@media (max-width: 520px) {
+  .ending__stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+}

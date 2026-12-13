@@ -1,0 +1,64 @@
+import { useRef } from 'react';
+import { ENDINGS } from '../data/endings.js';
+import { NPCS } from '../data/npcs.js';
+import { STATS } from '../data/stats.js';
+import { asset } from '../assets.js';
+import { endingId } from '../state/selectors.js';
+import { epilogues } from '../state/story.js';
+import useFocusTrap from '../hooks/useFocusTrap.js';
+import Portrait from './Portrait.jsx';
+import '../styles/Modal.css';
+import '../styles/Ending.css';
+
+/**
+ * Shown after the last calendar day: the ending earned (selectors.js
+ * endingId), the final stats, and one epilogue line per NPC who belongs in
+ * this year's story (story.js epilogues), each with their small portrait.
+ */
+export default function Ending({ state, onRestart }) {
+  const ref = useRef(null);
+  useFocusTrap(ref);
+  const ending = ENDINGS[endingId(state)];
+  const lines = epilogues(state);
+
+  return (
+    <div className="modal-backdrop">
+      <div className="modal ending panel" role="dialog" aria-modal="true" aria-labelledby="ending-title" ref={ref}>
+        <p className="modal__kicker">Freshman year · The end</p>
+        <h2 id="ending-title" className="modal__title">
+          {ending.title}
+        </h2>
+        <p className="ending__text">{ending.text}</p>
+
+        <ul className="ending__stats" aria-label="Final stats">
+          {STATS.map((s) => (
+            <li key={s.id}>
+              <img src={asset(`icons/${s.id}.png`)} alt="" width="32" height="32" />
+              <span className="ending__stat-label">{s.label}</span>
+              <strong>{state.stats[s.id]}</strong>
+            </li>
+          ))}
+        </ul>
+
+        <h3 className="modal__label ending__heading">Where everyone ended up</h3>
+        <ul className="ending__epilogues">
+          {lines.map((e) => (
+            <li key={e.npcId} className="ending__epilogue">
+              <Portrait npcId={e.npcId} expression={e.expression} size="small" />
+              <p>
+                <span className="ending__name">{NPCS[e.npcId].name}</span>
+                {e.text}
+              </p>
+            </li>
+          ))}
+        </ul>
+
+        <div className="modal__actions">
+          <button type="button" className="pixel-button" onClick={onRestart} data-autofocus>
+            Play again
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+}

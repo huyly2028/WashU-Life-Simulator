@@ -43,3 +43,12 @@ export const LOW_MENTAL_TRIGGER = 35;
 
 // Chance of a surprise event after each action (at most one a day).
 export const SURPRISE_EVENT_CHANCE = 0.2;
+
+// Endings (data/endings.js), checked in this order on the final stats; the
+// first that fits wins (state/selectors.js endingId).
+export const ENDING_BURNOUT_AT = 10; // any stat at or below: Burnout
+export const ENDING_EVERYTHING_ENERGY_BELOW = 40; // club + chapter + low Energy
+export const ENDING_DEANS_SMARTS = 80; // Dean's List
+export const ENDING_BALANCED_MIN = 60; // every stat at least this: Balanced
+export const ENDING_LEGEND_MENTAL = 70; // Social Legend: high Mental Health...
+export const ENDING_LEGEND_SMARTS_BELOW = 60; // ...and Smarts below this

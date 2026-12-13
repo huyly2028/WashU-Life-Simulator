@@ -24,7 +24,7 @@ import StatBars from './components/StatBars.jsx';
 import ClockHUD from './components/ClockHUD.jsx';
 import LocationPanel from './components/LocationPanel.jsx';
 import EndOfDay from './components/EndOfDay.jsx';
-import YearOver from './components/YearOver.jsx';
+import Ending from './components/Ending.jsx';
 import ControlsHint from './components/ControlsHint.jsx';
 import DialogueModal from './components/DialogueModal.jsx';
 import useElementSize from './hooks/useElementSize.js';
@@ -321,7 +321,7 @@ export default function App() {
         />
       )}
 
-      {!day && <YearOver onRestart={handleRestart} />}
+      {!day && <Ending state={state} onRestart={handleRestart} />}
     </div>
   );
 }
