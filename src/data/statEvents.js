@@ -5,8 +5,7 @@
 // (`repeatable`). A choice's `costsActions` takes that many of today's
 // actions away.
 //
-// TEXT IS PLACEHOLDER: no written copy exists for these yet. The numbers are
-// first-pass and get tuned in Phase 6.
+// Text is final. The numbers are first-pass and get tuned in Phase 6.
 import { ACTIONS_PER_DAY } from './rules.js';
 
 export const STAT_EVENTS = [
@@ -18,17 +17,17 @@ export const STAT_EVENTS = [
     location: null,
     trigger: 'burnout', // Mental Health below 25
     repeatable: true,
-    line: '[TODO: burnout event line]',
+    line: "[Your alarm goes off. You stare at the ceiling. You've been running on empty for a while, and today the tank is just... empty.]",
     choices: [
       {
-        text: '[TODO: take the morning off]',
-        reply: '[TODO: reply]',
+        text: "[Take the morning off. Turn your phone over. Breathe.]",
+        reply: "[You make tea, sit by the window, and do absolutely nothing for a few hours. It's not a fix, but it's a start.]",
         effects: { mental: 12, smarts: -3 },
         costsActions: 1,
       },
       {
-        text: '[TODO: push through]',
-        reply: '[TODO: reply]',
+        text: "[Push through. You can rest when the semester's over.]",
+        reply: "[You get through the day. Barely. Something has to give eventually.]",
         effects: { mental: 4, energy: -8 },
       },
     ],
@@ -41,17 +40,17 @@ export const STAT_EVENTS = [
     location: null,
     trigger: 'sick', // Physical Health below 25: the whole day is lost
     repeatable: true,
-    line: '[TODO: you got sick line]',
+    line: "[You wake up with a fever, a sore throat, and the deep certainty that your bed is the only safe place in the world.]",
     choices: [
       {
-        text: '[TODO: sleep it off]',
-        reply: '[TODO: reply]',
+        text: "[Sleep it off. All of it. The whole day.]",
+        reply: "[You sleep for fourteen hours. Someone left a Gatorade outside your door. You'll never know who. (It was Jordan.)]",
         effects: { physical: 15, energy: 10, smarts: -4 },
         costsActions: ACTIONS_PER_DAY,
       },
       {
-        text: '[TODO: see a doctor]',
-        reply: '[TODO: reply]',
+        text: "[Drag yourself to Habif Health and Wellness.]",
+        reply: "[The nurse says it's 'just a virus,' gives you a lollipop, and sends you back to bed. The lollipop helps more than it should.]",
         effects: { physical: 20, mental: -3, smarts: -4 },
         costsActions: ACTIONS_PER_DAY,
       },
