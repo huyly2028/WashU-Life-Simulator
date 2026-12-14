@@ -4,9 +4,7 @@
   position: absolute;
   inset: 0;
   overflow: hidden;
-  /* Seen only past the map's edge (when the camera makes room for the HUD
-     or panel): a dark margin like the edge of a game world. */
-  background: var(--green-900);
+  background: var(--green-900); /* behind the forest, in case it's still loading */
   touch-action: none; /* touch-drag pans the map instead of the page */
   user-select: none;
   -webkit-user-select: none;
@@ -19,6 +17,23 @@
   transform-origin: 0 0;
   will-change: transform;
   background: var(--green-500);
+}
+
+/* Seen only past the map's edge (when the camera makes room for the HUD or
+   a panel): a dense forest from the map's own tree sprites, staggered in two
+   layers and dimmed, so it reads as "outside campus", not as missing map. */
+.map-surround {
+  position: absolute;
+  inset: -720px;
+  z-index: -1;
+  pointer-events: none;
+  background:
+    linear-gradient(rgba(28, 20, 22, 0.38), rgba(28, 20, 22, 0.38)),
+    var(--surround-fall) calc(16 * var(--s)) calc(18 * var(--s)) / calc(32 * var(--s)) calc(36 * var(--s)),
+    var(--surround-tree) 0 0 / calc(32 * var(--s)) calc(36 * var(--s)),
+    var(--surround-grass) 0 0 / calc(16 * var(--s)) calc(16 * var(--s)),
+    var(--green-500);
+  image-rendering: pixelated;
 }
 
 .map-ground {

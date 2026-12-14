@@ -51,6 +51,13 @@ const IDLE_FACINGS = ['down', 'down', 'left', 'right'];
 const BARK_MS = 3200; // how long a speech bubble stays up
 const UNLOCK_MS = 1600; // the pop-and-sparkle when a building unlocks
 const PING_MS = 2000; // the pulsing marker after a Today item is clicked
+// The forest shown past the map's edge (CampusMap.css .map-surround).
+const SURROUND_STYLE = {
+  '--surround-tree': `url(${asset('scenery/tree.png')})`,
+  '--surround-fall': `url(${asset('scenery/tree_fall.png')})`,
+  '--surround-grass': `url(${asset('tiles/grass.png')})`,
+};
+
 const ARROW_HALF = 20; // edge arrows are 40px across (screen px)
 const ARROW_MARGIN = 10; // gap between an arrow and the screen edge
 
@@ -686,6 +693,8 @@ export default function CampusMap({
           '--s': `${scale}px`, // one map pixel, for hover outlines and lifts
         }}
       >
+        {/* Past the map's edge: a dimmed forest (it moves with the map). */}
+        <div className="map-surround" aria-hidden="true" style={SURROUND_STYLE} />
         <GroundCanvas scale={scale} />
         {staticLayer}
         {npcs.map((n) => (
