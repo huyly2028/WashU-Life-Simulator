@@ -12,6 +12,7 @@ import {
 import {
   currentDay,
   currentSlot,
+  diminish,
   isBuildingInteractive,
   isDayOver,
   locationActions,
@@ -336,7 +337,12 @@ export default function App() {
     goInto(locationId);
   };
 
-  const handleDialogueChoose = (choice) =>
+  // A choice applies at once; what it did to the stats (smaller gains to a
+  // high stat) is worked out from the stats just before and kept for the
+  // reveal.
+  const handleDialogueChoose = (choice) => {
+    const picked = dialogueEncounter?.choices[choice];
+    setDialogue((d) => ({ ...d, shown: { [choice]: diminish(state.stats, picked?.effects) } }));
     dispatch(
       dialogue.special
         ? { type: 'DO_SPECIAL', choice }
@@ -344,6 +350,7 @@ export default function App() {
           ? { type: 'RESOLVE_EVENT', id: dialogue.event, location: dialogue.location, weather: dialogue.weather, slot: dialogue.slot, choice }
           : { type: 'RESOLVE_ENCOUNTER', id: dialogue.id, choice },
     );
+  };
 
   const handleDialogueDone = () => {
     const { enter } = dialogue;
@@ -616,6 +623,7 @@ export default function App() {
           expressionFor={(choice) =>
             choice ? expressionAfter(dialogueEncounter, choice, state) : expressionBefore(dialogueEncounter, state)
           }
+          effectsFor={(i) => dialogue.shown?.[i] ?? dialogueEncounter.choices[i].effects}
           onChoose={handleDialogueChoose}
           onDone={handleDialogueDone}
         />

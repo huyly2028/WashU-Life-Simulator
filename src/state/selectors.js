@@ -1,4 +1,6 @@
-import { STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
+import { STATS, STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
+
+const STAT_NAMES = Object.fromEntries(STATS.map((s) => [s.id, s.label]));
 import { LOCATIONS } from '../data/locations.js';
 import { CALENDAR } from '../data/calendar.js';
 import { DAY_SPECIALS } from '../data/endings.js';
@@ -28,6 +30,8 @@ import {
   WET_EXTRA_ENERGY,
   WET_BENEFIT_FACTOR,
   WARM_OUTDOOR_MENTAL,
+  HIGH_STAT_AT,
+  HIGH_STAT_GAIN,
 } from '../data/rules.js';
 
 // 'good' | 'warn' | 'low' — drives the stat bar color.
@@ -80,6 +84,22 @@ export function isActionVisible(state, action) {
   return true;
 }
 
+// Stats an effect would raise that are already high (rules.js HIGH_STAT_AT).
+const highStats = (stats, effects) =>
+  Object.keys(effects).filter((stat) => effects[stat] > 0 && stats[stat] >= HIGH_STAT_AT);
+
+/**
+ * Diminishing returns on any set of stat changes: a gain to a stat that's
+ * already high is cut to HIGH_STAT_GAIN of it (rounded up); costs are
+ * unchanged. Used for actions, encounter and event choices, specials and
+ * sleep, so stats don't sit at 100. The dialogue shows these numbers.
+ */
+export function diminish(stats, effects = {}) {
+  const out = { ...effects };
+  for (const stat of highStats(stats, effects)) out[stat] = Math.ceil(out[stat] * HIGH_STAT_GAIN);
+  return out;
+}
+
 /**
  * What an action at `locationId` will actually do right now: its listed
  * effects adjusted by the stat interactions and today's real weather
@@ -109,7 +129,10 @@ export function actionEffects(state, action, weather, locationId = state.locatio
     effects.smarts = Math.floor(effects.smarts / 2);
     notes.push('Too tired to focus: half Smarts');
   }
-  return { effects, notes };
+  // Diminishing returns: smaller gains to a stat that's already high.
+  const high = highStats(state.stats, effects);
+  if (high.length) notes.push(`Already high: smaller ${high.map((s) => STAT_NAMES[s]).join(' and ')} gain`);
+  return { effects: diminish(state.stats, effects), notes };
 }
 
 // The actions at a location, each with { available, reason } attached and
@@ -138,13 +161,15 @@ export const isDayOver = (state) => state.slot >= ACTIONS_PER_DAY;
  */
 export function sleepOutcome(state) {
   const night = state.lateNight ? 'late' : state.slot < ACTIONS_PER_DAY ? 'early' : 'normal';
+  // Already well rested: sleep tops you up by less.
+  const restored = diminish(state.stats, { energy: SLEEP_ENERGY[night] }).energy;
   return {
     night,
     effects: {
-      smarts: -NIGHTLY_DRAIN,
-      energy: SLEEP_ENERGY[night] - NIGHTLY_DRAIN,
-      mental: -NIGHTLY_DRAIN,
-      physical: -NIGHTLY_DRAIN,
+      smarts: -NIGHTLY_DRAIN.smarts,
+      energy: restored - NIGHTLY_DRAIN.energy,
+      mental: -NIGHTLY_DRAIN.mental,
+      physical: -NIGHTLY_DRAIN.physical,
     },
   };
 }

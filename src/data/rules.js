@@ -10,10 +10,18 @@ export const ACTIONS_PER_DAY = SLOTS.length;
 // Sleep: Energy restored overnight, by the kind of night. A late night is
 // one whose last action was a late one (late: true: parties, late-night
 // food, cramming); an early night is ending the day with slots left.
-export const SLEEP_ENERGY = { early: 42, normal: 36, late: 26 };
+export const SLEEP_ENERGY = { early: 32, normal: 26, late: 14 };
 
-// Small cost every night to every stat, so idling isn't free.
-export const NIGHTLY_DRAIN = 3;
+// Cost every night to every stat, so idling isn't free and nothing stays
+// maxed out by itself. College stress builds fastest.
+export const NIGHTLY_DRAIN = { smarts: 4, energy: 5, mental: 7, physical: 5 };
+
+// Diminishing returns: any gain (actions, choices, specials, sleep) to a
+// stat that's already at or above HIGH_STAT_AT is multiplied by
+// HIGH_STAT_GAIN (rounded up), so staying near the top takes focus at the
+// expense of the others.
+export const HIGH_STAT_AT = 75;
+export const HIGH_STAT_GAIN = 0.5;
 
 // Hidden relationship score with each NPC.
 export const RELATIONSHIP_MIN = -10;

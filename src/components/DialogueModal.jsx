@@ -19,11 +19,13 @@ import '../styles/DialogueModal.css';
  * Props:
  *   encounter      { npc, icon, line, choices: [{ text, reply, effects }] }
  *   expressionFor  (choice | null) => 'neutral' | 'happy' | 'upset'
+ *   effectsFor     (choice index) => the stat changes it actually made
+ *                  (gains to a high stat are smaller; see selectors.diminish)
  *   onChoose       called with the choice index as soon as it's picked
  *                  (the game applies it right away)
  *   onDone         Continue pressed
  */
-export default function DialogueModal({ encounter, expressionFor, onChoose, onDone }) {
+export default function DialogueModal({ encounter, expressionFor, effectsFor, onChoose, onDone }) {
   const ref = useRef(null);
   const [picked, setPicked] = useState(null); // choice index
   const choice = picked === null ? null : encounter.choices[picked];
@@ -107,7 +109,7 @@ export default function DialogueModal({ encounter, expressionFor, onChoose, onDo
                 {choice.text}
               </p>
               <p className="dialogue__reply">{choice.reply}</p>
-              <EffectChips effects={choice.effects} />
+              <EffectChips effects={effectsFor ? effectsFor(picked) : choice.effects} />
               <div className="modal__actions">
                 <button type="button" className="pixel-button" onClick={onDone} ref={continueRef}>
                   Continue

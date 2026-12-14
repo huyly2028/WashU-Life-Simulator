@@ -6,6 +6,7 @@ import {
   actionEffects,
   actionsAt,
   buildReport,
+  diminish,
   isSemesterEnd,
   sleepOutcome,
   specialStatus,
@@ -163,7 +164,7 @@ export function gameReducer(state, action) {
       // Some choices cost time slots (burnout, getting sick).
       const slot = Math.min(ACTIONS_PER_DAY, state.slot + (choice.costsActions ?? 0));
       return applyChoiceToStory(
-        { ...state, stats: applyEffects(state.stats, choice.effects), slot },
+        { ...state, stats: applyEffects(state.stats, diminish(state.stats, choice.effects)), slot },
         encounter,
         choice,
       );
@@ -177,7 +178,7 @@ export function gameReducer(state, action) {
       const special = todaysSpecial(state);
       const choice = special?.choices[action.choice];
       if (!choice || specialStatus(state) !== 'open' || state.location !== special.location) return state;
-      const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, null, choice);
+      const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, diminish(state.stats, choice.effects)) }, null, choice);
       return { ...next, slot: state.slot + 1, lateNight: Boolean(special.late), specialDone: true };
     }
 
@@ -188,7 +189,7 @@ export function gameReducer(state, action) {
       const event = EVENT_BY_ID[action.id];
       const choice = event?.choices[action.choice];
       if (!choice || !canFireEvent(state, event, action.location, action.weather, action.slot)) return state;
-      const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, null, choice);
+      const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, diminish(state.stats, choice.effects)) }, null, choice);
       return { ...next, firedEvents: [...state.firedEvents, event.id], eventDay: state.dayIndex };
     }
 
