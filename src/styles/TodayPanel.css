@@ -130,6 +130,17 @@
   font-weight: 700;
   color: var(--red-700);
 }
+.today__icon--special {
+  width: 28px;
+  height: 28px;
+  margin: 2px;
+  background: var(--gold-300);
+  border: var(--px) solid var(--ink-900);
+  box-shadow: inset 0 calc(var(--px) * -1) 0 var(--gold-500);
+  font-size: 18px;
+  line-height: 1;
+  color: var(--ink-900);
+}
 
 .today__text {
   display: grid;

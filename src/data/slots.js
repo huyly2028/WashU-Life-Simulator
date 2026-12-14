@@ -15,5 +15,10 @@ export const fitsSlot = (time, slot) => !time || asList(time).includes(SLOTS[slo
 // The first slot index something with `time` can happen in (0 if any).
 export const opensAt = (time) => (time ? Math.min(...asList(time).map((t) => SLOTS.indexOf(t))) : 0);
 
-// "this afternoon" / "this evening": when something opens later today.
-export const laterToday = (time) => (opensAt(time) === 0 ? 'this morning' : `this ${SLOTS[opensAt(time)]}`);
+// When something with `time` happens, for labels: "this evening",
+// "this morning or afternoon". Empty for any time.
+export function timePhrase(time) {
+  if (!time) return '';
+  const names = SLOTS.filter((s) => asList(time).includes(s));
+  return `this ${names.join(' or ')}`;
+}

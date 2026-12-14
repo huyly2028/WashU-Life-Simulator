@@ -45,7 +45,8 @@ export function validate(data) {
   const fresh = createInitialState();
   // Saves from before time slots kept a clock (hour) and actionsLeft: the
   // slots used are the actions used.
-  const { hour: _hour, actionsLeft, ...rest } = s;
+  // (goalDone belonged to the old daily goals.)
+  const { hour: _hour, actionsLeft, goalDone: _goalDone, ...rest } = s;
   const slot = Number.isInteger(s.slot) ? s.slot : ACTIONS_PER_DAY - actionsLeft;
   const state = {
     ...fresh,

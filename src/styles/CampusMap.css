@@ -242,6 +242,18 @@
   bottom: auto;
   transform: translateY(-100%);
 }
+/* Today's special: a steady star (no bounce: it's not a person waiting). */
+.map-star {
+  width: calc(var(--s) * 9);
+  margin-left: calc(var(--s) * -4.5);
+  background: var(--ink-900);
+  color: var(--gold-300);
+  font-size: 13px;
+  box-shadow:
+    0 0 0 var(--s) var(--gold-500),
+    inset 0 calc(var(--s) * -1) 0 var(--ink-700);
+  animation: none;
+}
 @keyframes alert-bounce {
   0%,
   100% {

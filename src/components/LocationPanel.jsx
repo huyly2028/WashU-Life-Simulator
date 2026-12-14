@@ -2,6 +2,7 @@ import { useEffect, useRef } from 'react';
 import { LOCATIONS } from '../data/locations.js';
 import EffectChips, { formatDelta } from './EffectChips.jsx';
 import { orgName, orgOfAction } from '../state/orgs.js';
+import { timePhrase } from '../data/slots.js';
 import '../styles/LocationPanel.css';
 
 /**
@@ -15,13 +16,16 @@ import '../styles/LocationPanel.css';
  *   locationId  which location to show
  *   actions     from selectors.locationActions(): each action plus
  *               { available, reason }
- *   goal        today's daily goal (DAY_GOALS) if it's here and not done
- *               yet, else null: any action here completes it
+ *   special     today's Today-only special if it's here and still on offer
+ *               (selectors.specialAt: the special plus { status: 'open' |
+ *               'later' }), else null. Shown first, starred; while it's
+ *               'later' it's disabled with when it opens.
  *   onChoose    called with an action id
+ *   onSpecial   called when the special is chosen
  *   onClose     close the panel
  *   ref         forwarded to the panel element (App measures it)
  */
-export default function LocationPanel({ locationId, actions, goal, onChoose, onClose, ref }) {
+export default function LocationPanel({ locationId, actions, special, onChoose, onSpecial, onClose, ref }) {
   const loc = LOCATIONS[locationId];
   const titleRef = useRef(null);
 
@@ -47,17 +51,29 @@ export default function LocationPanel({ locationId, actions, goal, onChoose, onC
 
       <p className="location-panel__blurb">{loc.blurb}</p>
 
-      {goal && (
-        <div className="location-panel__goal">
-          <p>
-            <strong>Today's goal:</strong> {goal.text}. Any action here completes it.
-          </p>
-          <EffectChips effects={goal.reward} />
-        </div>
-      )}
-
-      {actions.length ? (
+      {actions.length || special ? (
         <ul className="action-list">
+          {special && (
+            <li>
+              <button
+                type="button"
+                className="action-card action-card--special"
+                disabled={special.status !== 'open'}
+                onClick={onSpecial}
+              >
+                <span className="action-card__badge action-card__badge--special">
+                  <span aria-hidden="true">★ </span>Today only
+                </span>
+                <span className="action-card__top">
+                  <span className="action-card__label">{special.label}</span>
+                  {special.late && <LateMoon />}
+                </span>
+                {special.status === 'later' && (
+                  <span className="action-card__reason">Available {timePhrase(special.time)}</span>
+                )}
+              </button>
+            </li>
+          )}
           {actions.map((a) => {
             const org = orgOfAction(a);
             return (

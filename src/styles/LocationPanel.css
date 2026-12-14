@@ -48,24 +48,6 @@
   color: var(--text-muted);
 }
 
-/* Today's daily goal is here: a small callout above the actions. */
-.location-panel__goal {
-  display: grid;
-  gap: var(--space-1);
-  margin: 0 0 var(--space-3);
-  padding: var(--space-2) var(--space-3);
-  background: var(--cream-50);
-  border: var(--px) dashed var(--green-700);
-}
-.location-panel__goal p {
-  margin: 0;
-}
-.location-panel__goal strong {
-  font-family: var(--font-display);
-  font-weight: normal;
-  color: var(--green-700);
-}
-
 .action-list {
   list-style: none;
   margin: 0;
@@ -122,6 +104,21 @@
   color: var(--gold-300);
 }
 
+/* Today's special: a gold card with a starred "Today only" badge. */
+.action-card--special {
+  background: var(--gold-300);
+}
+.action-card--special:hover:not(:disabled) {
+  background: #fde3ac;
+}
+.action-card--special:disabled {
+  background: #efe0bd;
+}
+.action-card__badge--special {
+  background: var(--ink-900);
+  color: var(--gold-300);
+}
+
 /* Today's required event: a red stripe down the left with a "!" in it. */
 .action-card--required {
   position: relative;
@@ -154,7 +151,6 @@
   font-weight: 600;
 }
 
-/* Duration tag: a tiny dark pill with square corners. */
 /* Late actions: a gold pixel moon on a night-blue chip. */
 .action-card__late {
   flex: none;

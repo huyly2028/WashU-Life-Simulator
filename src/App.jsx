@@ -10,15 +10,16 @@ import {
   writeSave,
 } from './state/save.js';
 import {
-  completesGoal,
   currentDay,
   currentSlot,
-  dailyGoal,
   isBuildingInteractive,
   isDayOver,
   locationActions,
   selectTodayList,
   sleepOutcome,
+  specialAt,
+  specialStatus,
+  todaysSpecial,
 } from './state/selectors.js';
 import { BUILDINGS } from './data/mapLayout.js';
 import {
@@ -94,7 +95,8 @@ export default function App() {
   // The encounter on screen: { id, enter, npc }. `enter` is the building to
   // go on into once it's done (null for start-of-day encounters and talks).
   // A surprise event is { event: id, location, weather, slot } instead
-  // (where and in which time slot the action that rolled it happened).
+  // (where and in which time slot the action that rolled it happened), and
+  // today's special is { special: true }.
   const [dialogue, setDialogue] = useState(null);
   // NPCs who've had their talk today stay where they were to chat (barks).
   const [chatted, setChatted] = useState({ dayIndex: -1, people: [] });
@@ -282,7 +284,7 @@ export default function App() {
   // come) and obligations.
   const edgeTargets = showToday
     ? today.items
-        .filter((i) => !i.done && !i.later && i.kind !== 'goal')
+        .filter((i) => !i.done && !i.later && i.kind !== 'special')
         .map((i) => ({ key: i.key, npcId: i.kind === 'person' ? i.npcId : null, ...placeOf(i) }))
     : [];
 
@@ -336,9 +338,11 @@ export default function App() {
 
   const handleDialogueChoose = (choice) =>
     dispatch(
-      dialogue.event
-        ? { type: 'RESOLVE_EVENT', id: dialogue.event, location: dialogue.location, weather: dialogue.weather, slot: dialogue.slot, choice }
-        : { type: 'RESOLVE_ENCOUNTER', id: dialogue.id, choice },
+      dialogue.special
+        ? { type: 'DO_SPECIAL', choice }
+        : dialogue.event
+          ? { type: 'RESOLVE_EVENT', id: dialogue.event, location: dialogue.location, weather: dialogue.weather, slot: dialogue.slot, choice }
+          : { type: 'RESOLVE_ENCOUNTER', id: dialogue.id, choice },
     );
 
   const handleDialogueDone = () => {
@@ -347,7 +351,16 @@ export default function App() {
     if (enter) goInto(enter);
   };
 
-  const dialogueEncounter = dialogue && (dialogue.event ? EVENT_BY_ID[dialogue.event] : ENCOUNTER_BY_ID[dialogue.id]);
+  // What the dialogue modal shows. Today's special plays as a scene with its
+  // icon, named in a small line on top.
+  const special = todaysSpecial(state);
+  const dialogueEncounter =
+    dialogue &&
+    (dialogue.special
+      ? special && { npc: null, icon: special.icon, kicker: `★ Today only · ${special.label}`, line: special.line, choices: special.choices }
+      : dialogue.event
+        ? EVENT_BY_ID[dialogue.event]
+        : ENCOUNTER_BY_ID[dialogue.id]);
 
   const closePanel = () => {
     const id = openLocation;
@@ -362,19 +375,21 @@ export default function App() {
   // reducer never uses randomness).
   const handleChoose = (actionId) => {
     const action = locationActions(state, openLocation, weather).find((a) => a.id === actionId);
-    // Any action at the goal's location also completes today's goal.
-    const goal = completesGoal(state, openLocation) ? dailyGoal(state) : null;
     dispatch({ type: 'DO_ACTION', actionId, weather });
     closePanel();
-    if (action && (action.result || action.notes.length || goal)) {
-      const effects = { ...action.effects };
-      for (const [stat, v] of Object.entries(goal?.reward ?? {})) effects[stat] = (effects[stat] ?? 0) + v;
-      const notes = goal ? [...action.notes, `Goal done: ${goal.text}`] : action.notes;
-      setActionResult({ key: Date.now(), label: action.label, text: action.result, notes, effects });
+    if (action && (action.result || action.notes.length)) {
+      setActionResult({ key: Date.now(), label: action.label, text: action.result, notes: action.notes, effects: action.effects });
     }
     // The roll uses the slot the action was in (state is still from before it).
     const event = rollSurpriseEvent(state, openLocation, weather, state.slot, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
     if (event) setDialogue({ event: event.id, location: openLocation, weather, slot: state.slot });
+  };
+
+  // Today's special: its scene opens; the time slot and the choice's effects
+  // are applied together once a response is picked (DO_SPECIAL).
+  const handleSpecial = () => {
+    closePanel();
+    setDialogue({ special: true });
   };
 
   // Turning in early from the HUD: same card, but it can be cancelled.
@@ -492,6 +507,7 @@ export default function App() {
         insets={insets}
         npcs={playing ? npcsOnMap : []}
         markedLocations={playing ? markedLocations : []}
+        starLocation={playing && ['open', 'later'].includes(specialStatus(state)) ? special.location : null}
         bark={bark}
         facingNpc={dialogue?.npc ?? null}
         crowd={day ? crowdSize({ dayIndex: state.dayIndex, dayId: day.id, slot: currentSlot(state), snow: weather.snow }) : 0}
@@ -584,8 +600,9 @@ export default function App() {
           ref={panelRef}
           locationId={openLocation}
           actions={locationActions(state, openLocation, weather)}
-          goal={completesGoal(state, openLocation) ? dailyGoal(state) : null}
+          special={specialAt(state, openLocation)}
           onChoose={handleChoose}
+          onSpecial={handleSpecial}
           onClose={closePanel}
         />
       )}
@@ -594,7 +611,7 @@ export default function App() {
 
       {dialogueEncounter && (
         <DialogueModal
-          key={dialogue.event ?? dialogue.id}
+          key={dialogue.special ? 'special' : (dialogue.event ?? dialogue.id)}
           encounter={dialogueEncounter}
           expressionFor={(choice) =>
             choice ? expressionAfter(dialogueEncounter, choice, state) : expressionBefore(dialogueEncounter, state)

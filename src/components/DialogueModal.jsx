@@ -13,6 +13,8 @@ import '../styles/DialogueModal.css';
  * portrait's new expression appear, and Continue closes it. Used for NPC
  * encounters and surprise events alike (events show an icon instead of a
  * portrait: `encounter.npc` is null and `encounter.icon` names the icon).
+ * Today-only specials use it too, with `encounter.kicker` (a small line
+ * above the text naming the event).
  *
  * Props:
  *   encounter      { npc, icon, line, choices: [{ text, reply, effects }] }
@@ -80,6 +82,7 @@ export default function DialogueModal({ encounter, expressionFor, onChoose, onDo
         </div>
 
         <div className="dialogue__body">
+          {encounter.kicker && <p className="dialogue__kicker">{encounter.kicker}</p>}
           <p id="dialogue-line" className="dialogue__line">
             {encounter.line}
           </p>

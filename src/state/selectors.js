@@ -1,7 +1,7 @@
 import { STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
 import { LOCATIONS } from '../data/locations.js';
 import { CALENDAR } from '../data/calendar.js';
-import { DAY_GOALS } from '../data/endings.js';
+import { DAY_SPECIALS } from '../data/endings.js';
 import { todaysTalks } from './story.js';
 import { activeClub, isGreekMember, obligationsToday, orgActionsAt } from './orgs.js';
 import {
@@ -19,7 +19,7 @@ import {
   ENDING_LEGEND_MENTAL,
   ENDING_LEGEND_SMARTS_BELOW,
 } from '../data/rules.js';
-import { SLOTS, fitsSlot } from '../data/slots.js';
+import { SLOTS, fitsSlot, opensAt } from '../data/slots.js';
 import {
   ACTIONS_PER_DAY,
   SLEEP_ENERGY,
@@ -151,14 +151,36 @@ export function sleepOutcome(state) {
 
 // ---- Today list -------------------------------------------------------------
 
-// Today's optional goal (data/endings.js DAY_GOALS): { text, location, reward }.
-export const dailyGoal = (state) => DAY_GOALS[CALENDAR[state.dayIndex]?.id] ?? null;
+// ---- Today-only specials ------------------------------------------------------
+// One per calendar day (data/endings.js DAY_SPECIALS): a one-time event at a
+// location, done like an action (one time slot, late if `late`), then played
+// as a scene in the dialogue modal. state.specialDone marks it done today.
 
-// Whether doing an action at `locationId` right now completes today's goal
-// (any action there counts; it only completes once a day).
-export function completesGoal(state, locationId) {
-  const goal = dailyGoal(state);
-  return Boolean(goal && !state.goalDone && goal.location === locationId);
+const SPECIAL_BY_DAY = Object.fromEntries(DAY_SPECIALS.map((sp) => [sp.day, sp]));
+
+// Today's special: { day, location, label, line, choices, icon, time?, late? }.
+export const todaysSpecial = (state) => SPECIAL_BY_DAY[CALENDAR[state.dayIndex]?.id] ?? null;
+
+/**
+ * Where today's special stands: 'open' (can be done now), 'later' (its
+ * time hasn't come yet), 'done', 'missed' (its time passed, or the day
+ * ended), or null if there's none today.
+ */
+export function specialStatus(state) {
+  const special = todaysSpecial(state);
+  if (!special) return null;
+  if (state.specialDone) return 'done';
+  if (state.slot >= ACTIONS_PER_DAY) return 'missed';
+  if (fitsSlot(special.time, state.slot)) return 'open';
+  return state.slot < opensAt(special.time) ? 'later' : 'missed';
+}
+
+// The special for a location's panel, with { status }, or null if it isn't
+// there or isn't on offer (done or missed).
+export function specialAt(state, locationId) {
+  const special = todaysSpecial(state);
+  const status = specialStatus(state);
+  return special?.location === locationId && (status === 'open' || status === 'later') ? { ...special, status } : null;
 }
 
 // Club and chapter events required today (state/orgs.js), as Today items.
@@ -166,24 +188,37 @@ const todaysObligations = (state) =>
   obligationsToday(state).map((o) => ({ key: o.action.id, label: o.action.label, location: o.location, done: o.done }));
 
 /**
- * The Today panel, derived entirely from game state (only goalDone is
+ * The Today panel, derived entirely from game state (only specialDone is
  * stored). Items in order: people who want to talk (one per NPC with a "!"
- * today), required obligations, then the daily goal. Each item:
- *   { key, kind: 'person' | 'obligation' | 'goal', location, done,
- *     npcId (person), label (obligation), text and reward (goal) }
- * Plus `remaining` (unfinished items) and `allDone`.
+ * today, or one later today), required obligations, then today's special.
+ * Each item:
+ *   { key, kind: 'person' | 'obligation' | 'special', location, done,
+ *     npcId and later (person), label (obligation, special),
+ *     time and missed (special) }
+ * Plus `remaining` (unfinished items that can still be done) and `allDone`.
  */
 export function selectTodayList(state) {
   const people = todaysTalks(state).map((t) => ({ key: `person:${t.npcId}`, kind: 'person', ...t }));
   const obligations = todaysObligations(state).map((o) => ({ ...o, key: `obligation:${o.key}`, kind: 'obligation' }));
-  const goal = dailyGoal(state);
+  const special = todaysSpecial(state);
+  const status = specialStatus(state);
   const items = [
     ...people,
     ...obligations,
-    ...(goal ? [{ key: 'goal', kind: 'goal', location: goal.location, text: goal.text, reward: goal.reward, done: Boolean(state.goalDone) }] : []),
+    ...(special
+      ? [{
+          key: 'special',
+          kind: 'special',
+          location: special.location,
+          label: special.label,
+          time: special.time ?? null,
+          done: status === 'done',
+          missed: status === 'missed',
+        }]
+      : []),
   ];
-  const remaining = items.filter((i) => !i.done).length;
-  return { items, remaining, allDone: items.length > 0 && remaining === 0 };
+  const remaining = items.filter((i) => !i.done && !i.missed).length;
+  return { items, remaining, allDone: items.length > 0 && items.every((i) => i.done) };
 }
 
 /**

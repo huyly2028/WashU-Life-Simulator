@@ -6,10 +6,10 @@ import {
   actionEffects,
   actionsAt,
   buildReport,
-  completesGoal,
-  dailyGoal,
   isSemesterEnd,
   sleepOutcome,
+  specialStatus,
+  todaysSpecial,
 } from './selectors.js';
 import { addStanding, obligationsToday, orgOfAction, perksToday } from './orgs.js';
 import { EVENT_BY_ID, canFireEvent } from './events.js';
@@ -53,7 +53,7 @@ export function createInitialState() {
     flags: {}, // story flags set by choices (setFlag), e.g. { huyMovedOut: true }
     morningQueue: [], // today's start-of-day encounter ids, in order
     randomEncounter: null, // today's random-pool encounter id (or null)
-    goalDone: false, // today's daily goal (DAY_GOALS) is done; reset each morning
+    specialDone: false, // today's Today-only special (DAY_SPECIALS) is done; reset each morning
     attended: [], // ids of today's required club/chapter events attended; reset each morning
     oncePer: {}, // encounter id -> semester it last played (oncePer: 'semester')
     // Final exam scores by semester: { correct, total, skipped } once taken.
@@ -79,7 +79,7 @@ export function startDay(state, rolls = {}) {
   }
   // High standing in a club or the chapter: its small daily perk.
   for (const perk of perksToday(next)) next = { ...next, stats: applyEffects(next.stats, perk.effects) };
-  next = { ...next, morningQueue: morningEncounterIds(next), goalDone: false, attended: [] };
+  next = { ...next, morningQueue: morningEncounterIds(next), specialDone: false, attended: [] };
   return { ...next, randomEncounter: rollRandomEncounter(next, rolls.randomChance, rolls.randomPick) };
 }
 
@@ -114,16 +114,11 @@ export function gameReducer(state, action) {
     case 'DO_ACTION': {
       const chosen = actionsAt(state, state.location).find((a) => a.id === action.actionId);
       if (!chosen || actionBlocker(state, chosen)) return state;
-      // Any action at today's goal location completes the goal: its reward
-      // is added once, on top of the action's own effects.
-      const goal = completesGoal(state, state.location) ? dailyGoal(state) : null;
-      const stats = applyEffects(state.stats, actionEffects(state, chosen, action.weather).effects);
       const next = {
         ...state,
-        stats: goal ? applyEffects(stats, goal.reward) : stats,
+        stats: applyEffects(state.stats, actionEffects(state, chosen, action.weather).effects),
         slot: state.slot + 1,
         lateNight: Boolean(chosen.late),
-        goalDone: state.goalDone || Boolean(goal),
         attended: chosen.obligation ? [...state.attended, chosen.id] : state.attended,
       };
       const org = orgOfAction(chosen);
@@ -172,6 +167,18 @@ export function gameReducer(state, action) {
         encounter,
         choice,
       );
+    }
+
+    // Today's special (DAY_SPECIALS), done at its location: like an action
+    // it takes one time slot (a late night if it's late), and the choice
+    // the player made in its scene applies like an encounter's. Once a day.
+    // Sent only once the choice is made, so nothing is saved halfway.
+    case 'DO_SPECIAL': {
+      const special = todaysSpecial(state);
+      const choice = special?.choices[action.choice];
+      if (!choice || specialStatus(state) !== 'open' || state.location !== special.location) return state;
+      const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, null, choice);
+      return { ...next, slot: state.slot + 1, lateNight: Boolean(special.late), specialDone: true };
     }
 
     // The player picked a response to a surprise event. Which event fired

@@ -1,18 +1,16 @@
 import { NPCS } from '../data/npcs.js';
 import { LOCATIONS } from '../data/locations.js';
-import { STATS } from '../data/stats.js';
-import { asset } from '../assets.js';
-import { formatDelta } from './EffectChips.jsx';
+import { timePhrase } from '../data/slots.js';
 import { MiniPortrait } from './Portrait.jsx';
 import '../styles/TodayPanel.css';
 
-const statLabel = (id) => STATS.find((s) => s.id === id)?.label ?? id;
 const placeName = (id) => LOCATIONS[id]?.name ?? id;
 
 /**
- * "Today": who wants to talk, required obligations and the daily goal
+ * "Today": who wants to talk, required obligations and today's ★ special
  * (selectors.selectTodayList). Done items get a check and fade; talks
- * still to come later today are greyed out with when. Clicking an
+ * still to come later today, and a special that was missed, are greyed
+ * out. Clicking an
  * item calls onSelect (App pans the map there, and walks there on touch).
  * The header collapses the list (J does too); while collapsed it shows how
  * many items are left.
@@ -48,7 +46,7 @@ export default function TodayPanel({ list, collapsed, flash, onToggle, onSelect 
             <li key={item.key}>
               <button
                 type="button"
-                className={`today__item${item.done ? ' is-done' : ''}${item.later ? ' is-later' : ''}`}
+                className={`today__item${item.done ? ' is-done' : ''}${item.later || item.missed ? ' is-later' : ''}`}
                 onClick={() => onSelect(item)}
               >
                 <ItemIcon item={item} />
@@ -74,7 +72,7 @@ export default function TodayPanel({ list, collapsed, flash, onToggle, onSelect 
 function mainText(item) {
   if (item.kind === 'person') return `${NPCS[item.npcId].name} wants to talk`;
   if (item.kind === 'obligation') return item.label;
-  return item.text;
+  return `Today only: ${item.label}`;
 }
 
 function subText(item) {
@@ -82,11 +80,9 @@ function subText(item) {
   if (item.later) return `Later today · ${placeName(item.location)}`;
   // The label already says "(required)".
   if (item.kind === 'obligation') return placeName(item.location);
-  if (item.kind === 'goal') {
-    const reward = Object.entries(item.reward)
-      .map(([stat, v]) => `${formatDelta(v)} ${statLabel(stat)}`)
-      .join(', ');
-    return `Any action there · ${reward}`;
+  if (item.kind === 'special') {
+    if (item.missed) return `Missed · ${placeName(item.location)}`;
+    return [placeName(item.location), !item.done && timePhrase(item.time)].filter(Boolean).join(' · ');
   }
   return placeName(item.location);
 }
@@ -100,11 +96,10 @@ function ItemIcon({ item }) {
       </span>
     );
   }
-  // Goal: the icon of the stat it rewards, at 2x.
-  const stat = Object.keys(item.reward)[0];
+  // Today's special: a gold star.
   return (
-    <span className="today__icon" aria-hidden="true">
-      <img src={asset(`icons/${stat}.png`)} alt="" width="32" height="32" />
+    <span className="today__icon today__icon--special" aria-hidden="true">
+      ★
     </span>
   );
 }

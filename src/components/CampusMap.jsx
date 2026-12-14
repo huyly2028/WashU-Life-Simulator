@@ -119,6 +119,8 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  *                    side, waiting }] (game/npcPlacement.js)
  *   markedLocations  location ids whose building shows a "!" (something
  *                    waits inside with no one standing outside)
+ *   starLocation     location id whose building shows a ★ (today's special
+ *                    is there and not done yet), or null
  *   bark             { npcId, text, key }: a line to show over that NPC
  *   facingNpc        npc id to turn toward the player (their dialogue is open)
  *   crowd            how many ambient students are out (game/crowd.js
@@ -149,6 +151,7 @@ export default function CampusMap({
   insets,
   npcs = [],
   markedLocations = [],
+  starLocation = null,
   bark = null,
   facingNpc = null,
   crowd = 0,
@@ -709,6 +712,21 @@ export default function CampusMap({
             </span>
           );
         })}
+        {starLocation &&
+          (() => {
+            const b = BUILDINGS.find((x) => x.location === starLocation);
+            // Beside the "!" if the building has one too.
+            const dx = markedLocations.includes(starLocation) ? 11 : 0;
+            return (
+              <span
+                className="map-alert map-star"
+                aria-hidden="true"
+                style={{ left: (b.x + b.w / 2 + dx) * scale, top: (b.bottom - b.h + 6) * scale }}
+              >
+                ★
+              </span>
+            );
+          })()}
         <AmbientStudents count={crowd} crowdKey={spawnKey} scale={scale} reducedMotion={reducedMotion} />
         <PlayerToken player={playerRef.current} scale={scale} ref={playerElRef} />
         {/* Time-of-day lighting over everything on the ground (not the
