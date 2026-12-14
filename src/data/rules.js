@@ -78,3 +78,19 @@ export const FINAL_SECONDS_BASE = 8; // seconds per question at 0 Energy...
 export const FINAL_SECONDS_PER_ENERGY = 0.12; // ...plus this per point of Energy (60 -> 15 s)
 export const FINAL_SMARTS_PER_HINT = 25; // one question with a wrong answer crossed out per this much Smarts
 export const FINAL_EXAM_HOURS = 3; // the exam takes the morning and one of the day's actions
+
+// GPA for a semester (state/selectors.js semesterGpa): a weighted mix of the
+// semester's average end-of-day Smarts and the final exam score (both as
+// 0..1), mapped onto GPA_BASE..GPA_BASE + GPA_SPAN and capped at 4.0.
+// Average Smarts 60 and 3 of 5 on the final give about 2.9.
+export const GPA_SMARTS_WEIGHT = 0.6;
+export const GPA_FINAL_WEIGHT = 0.4;
+export const GPA_BASE = 1.0;
+export const GPA_SPAN = 3.2;
+// Prof. Hargrove's opinion of you nudges each semester's GPA.
+export const PROF_GPA_BONUS_AT = 5; // relationship >= this: +PROF_GPA_DELTA
+export const PROF_GPA_PENALTY_AT = -5; // relationship <= this: -PROF_GPA_DELTA
+export const PROF_GPA_DELTA = 0.1;
+// Report card narrative bands (data/reports.js).
+export const GPA_HIGH_MIN = 3.5;
+export const GPA_MID_MIN = 2.5;

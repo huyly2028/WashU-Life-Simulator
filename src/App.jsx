@@ -43,6 +43,7 @@ import ActionResult from './components/ActionResult.jsx';
 import DayTransition from './components/DayTransition.jsx';
 import TodayPanel from './components/TodayPanel.jsx';
 import FinalsGame from './components/FinalsGame.jsx';
+import SemesterReport from './components/SemesterReport.jsx';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -118,7 +119,9 @@ export default function App() {
   // The day transition card shows once at the start of each day (including
   // the first, and after loading). Not saved.
   const [cardSeenFor, setCardSeenFor] = useState(-1);
-  const showDayCard = day !== null && cardSeenFor !== state.dayIndex;
+  // After a semester's last day its report card comes first.
+  const report = state.reportPending ? state.semesters.find((r) => r.semester === state.reportPending) : null;
+  const showDayCard = day !== null && !report && cardSeenFor !== state.dayIndex;
   // Finals days: the exam opens right after the day card, before anything
   // else, until it's taken.
   const examDue = Boolean(day?.exam) && !showDayCard && !state.finals[day.semester];
@@ -180,7 +183,7 @@ export default function App() {
   // Derived from game state (selectTodayList). Hidden whenever something
   // covers the map: modals, the day card, the end-of-day card, the ending.
   const today = day ? selectTodayList(state) : null;
-  const showToday = Boolean(today) && !dialogue && !showDayCard && !examDue && !dayOver && !endingEarly;
+  const showToday = Boolean(today) && !dialogue && !showDayCard && !examDue && !report && !dayOver && !endingEarly;
   // Collapsed or not, remembered for this browser session only (phones
   // start collapsed so the map has room).
   const [todayCollapsed, setTodayCollapsed] = useState(() => {
@@ -384,7 +387,9 @@ export default function App() {
         location={state.location}
         spawnKey={state.dayIndex}
         interactiveIds={interactiveIds}
-        controlsEnabled={!openLocation && !dialogue && !dayOver && !endingEarly && !showDayCard && !examDue && day !== null}
+        controlsEnabled={
+          !openLocation && !dialogue && !dayOver && !endingEarly && !showDayCard && !examDue && !report && day !== null
+        }
         insets={insets}
         npcs={npcsOnMap}
         markedLocations={markedLocations}
@@ -500,7 +505,9 @@ export default function App() {
         />
       )}
 
-      {!day && <Ending state={state} onRestart={handleRestart} />}
+      {report && <SemesterReport key={report.semester} report={report} onContinue={() => dispatch({ type: 'DISMISS_REPORT' })} />}
+
+      {!day && !report && <Ending state={state} onRestart={handleRestart} />}
     </div>
   );
 }

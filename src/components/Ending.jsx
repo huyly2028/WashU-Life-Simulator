@@ -12,7 +12,8 @@ import '../styles/Ending.css';
 
 /**
  * Shown after the last calendar day: the ending earned (selectors.js
- * endingId), the final stats, and one epilogue line per NPC who belongs in
+ * endingId), the final stats and both semesters' GPAs (state.semesters),
+ * and one epilogue line per NPC who belongs in
  * this year's story (story.js epilogues), each with their small portrait.
  */
 export default function Ending({ state, onRestart }) {
@@ -39,6 +40,17 @@ export default function Ending({ state, onRestart }) {
             </li>
           ))}
         </ul>
+
+        {state.semesters.length > 0 && (
+          <ul className="ending__grades" aria-label="GPA by semester">
+            {state.semesters.map((r) => (
+              <li key={r.semester}>
+                <span>{r.semester === 'fall' ? 'Fall' : 'Spring'} GPA</span>
+                <strong>{r.gpa.toFixed(2)}</strong>
+              </li>
+            ))}
+          </ul>
+        )}
 
         <h3 className="modal__label ending__heading">Where everyone ended up</h3>
         <ul className="ending__epilogues">

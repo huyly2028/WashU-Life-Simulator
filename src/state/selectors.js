@@ -6,6 +6,13 @@ import { DAY_GOALS } from '../data/endings.js';
 import { todaysTalks } from './story.js';
 import { activeClub, isGreekMember, obligationsToday, orgActionsAt } from './orgs.js';
 import {
+  GPA_SMARTS_WEIGHT,
+  GPA_FINAL_WEIGHT,
+  GPA_BASE,
+  GPA_SPAN,
+  PROF_GPA_BONUS_AT,
+  PROF_GPA_PENALTY_AT,
+  PROF_GPA_DELTA,
   ENDING_BURNOUT_AT,
   ENDING_EVERYTHING_ENERGY_BELOW,
   ENDING_DEANS_SMARTS,
@@ -194,4 +201,56 @@ export function endingId(state) {
   if (smarts >= ENDING_DEANS_SMARTS) return 'deans-list';
   if (mental >= ENDING_LEGEND_MENTAL && smarts < ENDING_LEGEND_SMARTS_BELOW) return 'social-legend';
   return smarts >= mental ? 'deans-list' : 'social-legend';
+}
+
+// ---- Grades -------------------------------------------------------------------
+
+// Whether today is the last calendar day of its semester.
+export const isSemesterEnd = (state) => {
+  const day = CALENDAR[state.dayIndex];
+  return Boolean(day) && CALENDAR[state.dayIndex + 1]?.semester !== day.semester;
+};
+
+/**
+ * A semester's GPA and what went into it (numbers in rules.js):
+ *   { gpa, avgSmarts, finalShare, profDelta }
+ * Average Smarts comes from state.smartsLog (end-of-day Smarts for each day
+ * of the semester so far; today's current Smarts if there's none yet). The
+ * final counts as its share of right answers; if it was never taken, Smarts
+ * stands in for it.
+ */
+export function semesterGpa(state, semester) {
+  const log = state.smartsLog?.[semester] ?? [];
+  const avgSmarts = log.length ? log.reduce((a, b) => a + b, 0) / log.length : state.stats.smarts;
+  const final = state.finals?.[semester];
+  const finalShare = final ? final.correct / final.total : avgSmarts / 100;
+  const prof = state.relationships.professor ?? 0;
+  const profDelta = prof >= PROF_GPA_BONUS_AT ? PROF_GPA_DELTA : prof <= PROF_GPA_PENALTY_AT ? -PROF_GPA_DELTA : 0;
+  const raw = GPA_BASE + GPA_SPAN * (GPA_SMARTS_WEIGHT * (avgSmarts / 100) + GPA_FINAL_WEIGHT * finalShare) + profDelta;
+  return {
+    gpa: Math.round(Math.min(4, Math.max(0, raw)) * 100) / 100,
+    avgSmarts: Math.round(avgSmarts),
+    finalShare,
+    profDelta,
+  };
+}
+
+/**
+ * The report card for the semester that ends today, built at bedtime on its
+ * last day and stored in state.semesters (so it survives a reload):
+ *   { semester, gpa, avgSmarts, profDelta, final, stats, club, greek }
+ */
+export function buildReport(state) {
+  const semester = CALENDAR[state.dayIndex].semester;
+  const { gpa, avgSmarts, profDelta } = semesterGpa(state, semester);
+  return {
+    semester,
+    gpa,
+    avgSmarts,
+    profDelta,
+    final: state.finals?.[semester] ?? null,
+    stats: { ...state.stats },
+    club: state.club ? { ...state.club } : null,
+    greek: state.greek.member || state.greek.removed ? { standing: state.greek.standing, removed: Boolean(state.greek.removed) } : null,
+  };
 }

@@ -8,7 +8,16 @@ import {
   FINAL_EXAM_HOURS,
 } from '../data/rules.js';
 import { CALENDAR } from '../data/calendar.js';
-import { actionBlocker, actionEffects, actionsAt, completesGoal, dailyGoal, sleepOutcome } from './selectors.js';
+import {
+  actionBlocker,
+  actionEffects,
+  actionsAt,
+  buildReport,
+  completesGoal,
+  dailyGoal,
+  isSemesterEnd,
+  sleepOutcome,
+} from './selectors.js';
 import { addStanding, obligationsToday, orgOfAction, perksToday } from './orgs.js';
 import { EVENT_BY_ID, canFireEvent } from './events.js';
 import {
@@ -54,6 +63,10 @@ export function createInitialState() {
     oncePer: {}, // encounter id -> semester it last played (oncePer: 'semester')
     // Final exam scores by semester: { correct, total, skipped } once taken.
     finals: { fall: null, spring: null },
+    // End-of-day Smarts for every day of each semester (for the GPA).
+    smartsLog: { fall: [], spring: [] },
+    semesters: [], // report cards, one per finished semester (selectors.buildReport)
+    reportPending: null, // 'fall' | 'spring' while that report card is waiting to be read
     firedEvents: [], // surprise event ids that have happened (each fires once)
     eventDay: -1, // dayIndex of the last surprise event (max one per day)
   };
@@ -126,10 +139,19 @@ export function gameReducer(state, action) {
     // at 8 AM on the next calendar day with a fresh set of actions.
     // action.rolls: random numbers for tomorrow's random-pool encounter.
     // Required club or chapter events skipped today cost standing first.
+    // Today's Smarts goes into the semester's log, and on a semester's last
+    // day its report card is built (shown before the next day starts).
     case 'END_DAY': {
       let next = state;
       for (const o of obligationsToday(state)) {
         if (!o.done) next = addStanding(next, o.org, -OBLIGATION_SKIP_STANDING);
+      }
+      const semester = CALENDAR[next.dayIndex]?.semester;
+      if (semester) {
+        next = { ...next, smartsLog: { ...next.smartsLog, [semester]: [...next.smartsLog[semester], next.stats.smarts] } };
+      }
+      if (isSemesterEnd(next)) {
+        next = { ...next, semesters: [...next.semesters, buildReport(next)], reportPending: semester };
       }
       return startDay({
         ...next,
@@ -181,6 +203,10 @@ export function gameReducer(state, action) {
         actionsLeft: Math.max(0, state.actionsLeft - 1),
       };
     }
+
+    // The player closed the report card.
+    case 'DISMISS_REPORT':
+      return { ...state, reportPending: null };
 
     case 'APPLY_EFFECTS':
       return { ...state, stats: applyEffects(state.stats, action.effects) };
