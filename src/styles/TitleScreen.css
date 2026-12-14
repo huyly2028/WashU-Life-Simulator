@@ -1,0 +1,118 @@
+/* Title screen: a pixel card over the live campus map. */
+.title-screen {
+  position: fixed;
+  inset: 0;
+  z-index: 50;
+  display: grid;
+  place-items: center;
+  padding: var(--space-4);
+  background: rgba(28, 20, 22, 0.35);
+  overflow-y: auto;
+}
+
+.title {
+  width: min(440px, 100%);
+  padding: var(--space-6);
+  text-align: center;
+  animation: modal-in var(--dur-slow) var(--ease-out) both;
+}
+
+.title__kicker {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--green-700);
+}
+
+/* Original wordmark: chunky red letters with a stepped charcoal shadow. */
+.title__wordmark {
+  margin: var(--space-2) 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(2.5rem, 9vw, 3.5rem);
+  font-weight: 700;
+  line-height: 0.95;
+  color: var(--red-700);
+  text-shadow:
+    var(--px) var(--px) 0 var(--ink-900),
+    calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--ink-900),
+    calc(var(--px) * 3) calc(var(--px) * 3) 0 var(--gold-500);
+}
+.title__wordmark span {
+  display: block;
+  color: var(--green-700);
+}
+
+/* The cast: 16x24 stand frames at a whole-number 3x, bobbing in turn. */
+.title__cast {
+  display: flex;
+  justify-content: center;
+  gap: var(--space-2);
+  margin-top: var(--space-6);
+}
+.title__sprite {
+  width: 48px;
+  height: 72px;
+  background-size: 144px 288px; /* the 48x96 sheet at 3x */
+  background-position: 0 0; /* facing down, standing */
+  image-rendering: pixelated;
+  animation: title-bob 1.6s steps(2, jump-none) infinite;
+  animation-delay: calc(var(--i) * 0.2s);
+}
+@keyframes title-bob {
+  50% {
+    transform: translateY(calc(var(--px) * -1));
+  }
+}
+
+.title__buttons {
+  display: grid;
+  gap: var(--space-3);
+  margin-top: var(--space-6);
+}
+.title__button {
+  flex-direction: column;
+  gap: var(--space-1);
+  min-height: 48px;
+  padding: var(--space-2) var(--space-4);
+  font-size: var(--text-md);
+}
+.title__summary {
+  font-size: var(--text-xs);
+  font-weight: 400;
+  opacity: 0.9;
+}
+
+.title__note {
+  margin: var(--space-4) 0 0;
+  padding: var(--space-2) var(--space-3);
+  background: var(--cream-50);
+  border: var(--px) solid var(--red-700);
+  font-size: var(--text-md);
+  line-height: 1.15;
+}
+
+.title__controls,
+.title__credits {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.title__credits {
+  margin-top: var(--space-1);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .title__controls {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .title,
+  .title__sprite {
+    animation: none;
+  }
+}

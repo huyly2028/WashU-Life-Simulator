@@ -133,14 +133,22 @@
   }
 }
 
-.clock__end {
-  width: 100%;
-  min-height: 30px;
+.clock__buttons {
+  display: flex;
+  gap: var(--space-2);
   margin-top: var(--space-3);
+}
+.clock__end,
+.clock__menu {
+  min-height: 30px;
+  padding-inline: var(--space-3);
   font-size: var(--text-xs);
 }
+.clock__end {
+  flex: 1;
+}
 @media (max-width: 720px) {
-  .clock__end {
+  .clock__buttons {
     grid-column: 1 / -1;
     margin-top: var(--space-2);
   }

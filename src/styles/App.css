@@ -27,6 +27,11 @@
   padding: var(--space-3);
 }
 
+/* The clock's wrapper holds the "Saved ✓" badge in its corner. */
+.hud__clock {
+  position: relative;
+}
+
 /* Clock with the Today list under it. */
 .hud__col {
   display: flex;

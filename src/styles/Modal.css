@@ -20,6 +20,12 @@
   animation-delay: 500ms;
 }
 
+/* Above everything else, for a confirmation over another modal or the
+   title screen. */
+.modal-backdrop--top {
+  z-index: 120;
+}
+
 @keyframes backdrop-in {
   from {
     opacity: 0;

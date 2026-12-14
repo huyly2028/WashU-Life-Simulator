@@ -1,0 +1,111 @@
+/* In-game menu: a column of buttons and the save-code tools. */
+.game-menu__main {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-4);
+}
+
+.game-menu__note,
+.game-menu__help {
+  margin: var(--space-2) 0 0;
+  font-size: var(--text-md);
+  line-height: 1.15;
+  color: var(--text-muted);
+}
+.game-menu__help {
+  margin: 0 0 var(--space-2);
+}
+
+.game-menu__row {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-2);
+}
+.game-menu__row .pixel-button {
+  padding-inline: var(--space-2);
+  font-size: var(--text-xs);
+}
+
+.game-menu__field {
+  display: grid;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+}
+.game-menu__field textarea {
+  width: 100%;
+  padding: var(--space-2);
+  font-family: var(--font-body);
+  font-size: var(--text-sm);
+  line-height: 1.1;
+  word-break: break-all;
+  resize: vertical;
+  color: var(--ink-900);
+  background: var(--cream-50);
+  border: var(--px) solid var(--ink-900);
+}
+.game-menu__field .pixel-button {
+  justify-self: end;
+}
+
+.game-menu__error {
+  margin: 0;
+  color: var(--red-700);
+}
+
+.game-menu__controls {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* "Saved ✓" in the corner of the clock after each autosave. */
+.saved-indicator {
+  position: absolute;
+  top: var(--space-2);
+  right: var(--space-2);
+  margin: 0;
+  padding: 1px 6px 2px;
+  background: var(--green-700);
+  color: var(--cream-50);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  pointer-events: none;
+  animation: saved-flash 1600ms var(--ease-out) both;
+}
+@keyframes saved-flash {
+  0% {
+    opacity: 0;
+    transform: translateY(calc(var(--px) * 2));
+  }
+  15%,
+  75% {
+    opacity: 1;
+    transform: none;
+  }
+  100% {
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .saved-indicator {
+    animation: saved-flash 1600ms steps(1, end) both;
+  }
+}
+
+/* One-time note when this browser can't save. */
+.save-warning {
+  position: absolute;
+  left: 50%;
+  bottom: var(--space-3);
+  z-index: 15;
+  transform: translateX(-50%);
+  display: flex;
+  align-items: center;
+  gap: var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+}

@@ -214,6 +214,10 @@ export function gameReducer(state, action) {
     case 'RESET':
       return createInitialState();
 
+    // A saved game (already validated by state/save.js) replaces this one.
+    case 'LOAD':
+      return action.state;
+
     default:
       return state;
   }

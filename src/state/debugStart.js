@@ -24,6 +24,11 @@ import { CALENDAR } from '../data/calendar.js';
 import { createInitialState, startDay } from './gameReducer.js';
 import { STANDING_START } from '../data/rules.js';
 
+// Whether the page URL asks for a testing start (then the title screen is
+// skipped).
+export const hasDebugParams = (search = typeof window === 'undefined' ? '' : window.location.search) =>
+  [...new URLSearchParams(search).keys()].length > 0;
+
 export function createStartState(search = typeof window === 'undefined' ? '' : window.location.search) {
   const params = new URLSearchParams(search);
   const fresh = createInitialState();

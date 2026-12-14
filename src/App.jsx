@@ -1,6 +1,14 @@
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { gameReducer } from './state/gameReducer.js';
-import { createStartState } from './state/debugStart.js';
+import { createStartState, hasDebugParams } from './state/debugStart.js';
+import {
+  decodeSaveCode,
+  encodeSaveCode,
+  readSave,
+  saveSummary,
+  storageAvailable,
+  writeSave,
+} from './state/save.js';
 import {
   completesGoal,
   currentDay,
@@ -44,6 +52,10 @@ import DayTransition from './components/DayTransition.jsx';
 import TodayPanel from './components/TodayPanel.jsx';
 import FinalsGame from './components/FinalsGame.jsx';
 import SemesterReport from './components/SemesterReport.jsx';
+import TitleScreen from './components/TitleScreen.jsx';
+import GameMenu from './components/GameMenu.jsx';
+import ConfirmDialog from './components/ConfirmDialog.jsx';
+import './styles/GameMenu.css';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -56,6 +68,20 @@ export default function App() {
   // a normal new year unless the URL asks to start partway through (testing
   // shortcut, see state/debugStart.js).
   const [state, dispatch] = useReducer(gameReducer, undefined, () => createStartState());
+
+  // Which screen: the title (Continue / New Year) or the game. A testing URL
+  // skips the title and starts playing right away.
+  const [screen, setScreen] = useState(() => (hasDebugParams() ? 'game' : 'title'));
+  const playing = screen === 'game';
+  // What's saved (read again whenever the title screen comes back), and
+  // whether this browser can save at all.
+  const [saveInfo, setSaveInfo] = useState(() => readSave());
+  const [storageOk] = useState(() => storageAvailable());
+  // Bumped whenever a different game takes over (new year, continue, load
+  // code), so the map puts the player back at the saved location's door.
+  const [session, setSession] = useState(0);
+  const [menuOpen, setMenuOpen] = useState(false);
+  const [confirmPlayAgain, setConfirmPlayAgain] = useState(false);
 
   // Transient UI (not game state, never saved): which location panel is
   // open, and whether the player asked to end the day early.
@@ -120,18 +146,19 @@ export default function App() {
   // the first, and after loading). Not saved.
   const [cardSeenFor, setCardSeenFor] = useState(-1);
   // After a semester's last day its report card comes first.
-  const report = state.reportPending ? state.semesters.find((r) => r.semester === state.reportPending) : null;
-  const showDayCard = day !== null && !report && cardSeenFor !== state.dayIndex;
+  const report = playing && state.reportPending ? state.semesters.find((r) => r.semester === state.reportPending) : null;
+  const showDayCard = playing && day !== null && !report && cardSeenFor !== state.dayIndex;
   // Finals days: the exam opens right after the day card, before anything
   // else, until it's taken.
-  const examDue = Boolean(day?.exam) && !showDayCard && !state.finals[day.semester];
+  const examDue = playing && Boolean(day?.exam) && !report && !showDayCard && !state.finals[day.semester];
   const dayOver = day !== null && !examDue && isDayOver(state);
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
   // Start-of-day encounters open by themselves, one after another. Held in
   // `dialogue` once open, so the modal stays on its reply after the choice
   // takes it off the queue.
-  const morning = day && !showDayCard && !examDue && !dialogue && !openLocation ? nextMorningEncounter(state) : null;
+  const morning =
+    playing && day && !showDayCard && !examDue && !dialogue && !openLocation && !menuOpen ? nextMorningEncounter(state) : null;
   useEffect(() => {
     if (morning) setDialogue({ id: morning.id, enter: null });
   }, [morning]);
@@ -183,7 +210,8 @@ export default function App() {
   // Derived from game state (selectTodayList). Hidden whenever something
   // covers the map: modals, the day card, the end-of-day card, the ending.
   const today = day ? selectTodayList(state) : null;
-  const showToday = Boolean(today) && !dialogue && !showDayCard && !examDue && !report && !dayOver && !endingEarly;
+  const showToday =
+    playing && Boolean(today) && !dialogue && !showDayCard && !examDue && !report && !dayOver && !endingEarly && !menuOpen;
   // Collapsed or not, remembered for this browser session only (phones
   // start collapsed so the map has room).
   const [todayCollapsed, setTodayCollapsed] = useState(() => {
@@ -363,18 +391,72 @@ export default function App() {
     );
   };
 
-  const handleRestart = () => {
-    dispatch({ type: 'RESET' });
-    setCardSeenFor(-1);
-    setEndingEarly(false);
+  // ---- Saving and screens -------------------------------------------------
+  // Clears everything on screen when a different game takes over.
+  const resetUi = () => {
     setOpenLocation(null);
+    setEndingEarly(false);
+    setDialogue(null);
+    setActionResult(null);
+    setBark(null);
+    setMenuOpen(false);
+    setConfirmPlayAgain(false);
+    setCardSeenFor(-1);
+    setHintDismissed(false);
+    setSession((n) => n + 1);
   };
 
-  // Escape closes the location panel.
+  // Autosave after every change to the game state. State only changes at
+  // stable points (an action done, a choice made, a new day, an exam
+  // finished), never mid-walk or while a choice is waiting, so reloading
+  // can't reroll a choice. A brief "Saved ✓" shows each time.
+  const lastSaved = useRef(null);
+  const [savedAt, setSavedAt] = useState(0);
+  const [saveFailed, setSaveFailed] = useState(false);
+  const [saveNoteClosed, setSaveNoteClosed] = useState(false);
   useEffect(() => {
-    if (!openLocation) return;
+    if (!playing || lastSaved.current === state) return;
+    lastSaved.current = state;
+    if (writeSave(state)) setSavedAt(Date.now());
+    else setSaveFailed(true);
+  }, [state, playing]);
+
+  const startNewYear = () => {
+    dispatch({ type: 'RESET' });
+    resetUi();
+    setScreen('game');
+  };
+  const loadGame = (saved) => {
+    lastSaved.current = saved; // just loaded from storage: no need to write it back
+    dispatch({ type: 'LOAD', state: saved });
+    resetUi();
+    setScreen('game');
+  };
+  const handleSaveQuit = () => {
+    if (lastSaved.current !== state) writeSave(state);
+    lastSaved.current = state;
+    resetUi();
+    setSaveInfo(readSave());
+    setScreen('title');
+  };
+  // A pasted transfer code: false if it isn't a valid save.
+  const handleLoadCode = (text) => {
+    const decoded = decodeSaveCode(text);
+    if (!decoded) return false;
+    loadGame(decoded.state);
+    lastSaved.current = null; // write it here, so this browser has it too
+    return true;
+  };
+
+  // Escape closes the location panel, or else opens the menu when nothing
+  // else is on screen. (Modals handle their own Escape and stop it there.)
+  const canOpenMenu =
+    playing && day !== null && !dialogue && !showDayCard && !examDue && !report && !dayOver && !endingEarly && !menuOpen;
+  useEffect(() => {
     const onKey = (e) => {
-      if (e.key === 'Escape') closePanel();
+      if (e.key !== 'Escape' || isTextField(e.target)) return;
+      if (openLocation) closePanel();
+      else if (canOpenMenu) setMenuOpen(true);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -382,17 +464,26 @@ export default function App() {
 
   return (
     <div className="game">
-      <h1 className="visually-hidden">Freshman Year at WashU</h1>
+      {playing && <h1 className="visually-hidden">Freshman Year at WashU</h1>}
       <CampusMap
         location={state.location}
-        spawnKey={state.dayIndex}
+        spawnKey={`${session}:${state.dayIndex}`}
         interactiveIds={interactiveIds}
         controlsEnabled={
-          !openLocation && !dialogue && !dayOver && !endingEarly && !showDayCard && !examDue && !report && day !== null
+          playing &&
+          !openLocation &&
+          !dialogue &&
+          !dayOver &&
+          !endingEarly &&
+          !showDayCard &&
+          !examDue &&
+          !report &&
+          !menuOpen &&
+          day !== null
         }
         insets={insets}
-        npcs={npcsOnMap}
-        markedLocations={markedLocations}
+        npcs={playing ? npcsOnMap : []}
+        markedLocations={playing ? markedLocations : []}
         bark={bark}
         facingNpc={dialogue?.npc ?? null}
         crowd={day ? crowdSize({ dayIndex: state.dayIndex, dayId: day.id, hour: state.hour, snow: weather.snow }) : 0}
@@ -404,48 +495,84 @@ export default function App() {
         onTalk={handleTalk}
       />
 
-      {/* HUD floats over the map; pointer events pass through the gaps. */}
-      <div className="hud" ref={hudRef}>
-        <div className="hud__col">
-          {day && (
-            <div ref={clockRef}>
-              <ClockHUD
-                day={day}
-                dayIndex={state.dayIndex}
-                hour={state.hour}
-                actionsLeft={state.actionsLeft}
-                weather={weather}
-              >
-                <button
-                  type="button"
-                  className="pixel-button pixel-button--quiet clock__end"
-                  onClick={handleCallItANight}
-                  disabled={dayOver || examDue}
-                >
-                  Call it a night
-                </button>
-              </ClockHUD>
-            </div>
-          )}
-          {showToday && (
-            <div className="hud__today" ref={todayElRef}>
-              <TodayPanel
-                list={today}
-                collapsed={todayCollapsed}
-                flash={doneFlash.on && doneFlash.dayIndex === state.dayIndex}
-                onToggle={toggleToday}
-                onSelect={handleTodaySelect}
-              />
-            </div>
-          )}
-        </div>
-        <section className="panel hud__card" aria-label="Your stats">
-          <StatBars stats={state.stats} />
-        </section>
-      </div>
+      {screen === 'title' && (
+        <TitleScreen
+          saveStatus={saveInfo.status}
+          summary={saveInfo.status === 'ok' ? saveSummary(saveInfo.save) : null}
+          onContinue={() => loadGame(saveInfo.save.state)}
+          onNewYear={startNewYear}
+        />
+      )}
 
-      {state.dayIndex === 0 && !hintDismissed && !openLocation && !showDayCard && (
+      {/* HUD floats over the map; pointer events pass through the gaps. */}
+      {playing && (
+        <div className="hud" ref={hudRef}>
+          <div className="hud__col">
+            {day && (
+              <div ref={clockRef} className="hud__clock">
+                {savedAt > 0 && (
+                  <p key={savedAt} className="saved-indicator" role="status">
+                    Saved ✓
+                  </p>
+                )}
+                <ClockHUD
+                  day={day}
+                  dayIndex={state.dayIndex}
+                  hour={state.hour}
+                  actionsLeft={state.actionsLeft}
+                  weather={weather}
+                >
+                  <div className="clock__buttons">
+                    <button
+                      type="button"
+                      className="pixel-button pixel-button--quiet clock__end"
+                      onClick={handleCallItANight}
+                      disabled={dayOver || examDue}
+                    >
+                      Call it a night
+                    </button>
+                    <button
+                      type="button"
+                      className="pixel-button pixel-button--quiet clock__menu"
+                      onClick={() => setMenuOpen(true)}
+                      disabled={!canOpenMenu && !openLocation}
+                      aria-haspopup="dialog"
+                    >
+                      Menu
+                    </button>
+                  </div>
+                </ClockHUD>
+              </div>
+            )}
+            {showToday && (
+              <div className="hud__today" ref={todayElRef}>
+                <TodayPanel
+                  list={today}
+                  collapsed={todayCollapsed}
+                  flash={doneFlash.on && doneFlash.dayIndex === state.dayIndex}
+                  onToggle={toggleToday}
+                  onSelect={handleTodaySelect}
+                />
+              </div>
+            )}
+          </div>
+          <section className="panel hud__card" aria-label="Your stats">
+            <StatBars stats={state.stats} />
+          </section>
+        </div>
+      )}
+
+      {playing && state.dayIndex === 0 && !hintDismissed && !openLocation && !showDayCard && !menuOpen && (
         <ControlsHint onClose={() => setHintDismissed(true)} />
+      )}
+
+      {playing && (!storageOk || saveFailed) && !saveNoteClosed && (
+        <div className="save-warning panel" role="status">
+          Saving unavailable: progress won&apos;t be kept if you leave.
+          <button type="button" className="pixel-button pixel-button--icon" aria-label="Dismiss" onClick={() => setSaveNoteClosed(true)}>
+            <span aria-hidden="true">✕</span>
+          </button>
+        </div>
       )}
 
       {openLocation && (
@@ -507,7 +634,28 @@ export default function App() {
 
       {report && <SemesterReport key={report.semester} report={report} onContinue={() => dispatch({ type: 'DISMISS_REPORT' })} />}
 
-      {!day && !report && <Ending state={state} onRestart={handleRestart} />}
+      {playing && !day && !report && <Ending state={state} onRestart={() => setConfirmPlayAgain(true)} />}
+
+      {confirmPlayAgain && (
+        <ConfirmDialog
+          title="Start a new year?"
+          text="This replaces your saved year. It can't be undone."
+          confirmLabel="Start new year"
+          onConfirm={startNewYear}
+          onCancel={() => setConfirmPlayAgain(false)}
+        />
+      )}
+
+      {menuOpen && (
+        <GameMenu
+          storageOk={storageOk && !saveFailed}
+          getCode={() => encodeSaveCode(state)}
+          onLoadCode={handleLoadCode}
+          onResume={() => setMenuOpen(false)}
+          onSaveQuit={handleSaveQuit}
+          onRestart={startNewYear}
+        />
+      )}
     </div>
   );
 }
