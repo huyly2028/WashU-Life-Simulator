@@ -38,6 +38,11 @@
   --gold-300: #fcd68c; /* window light */
   --slate-700: #344056; /* roofs */
   --slate-300: #789cba; /* window glass */
+  /* Title-screen sky, top to horizon: an early-fall afternoon. */
+  --sky-1: #8fc3df;
+  --sky-2: #a7d2e4;
+  --sky-3: #c2e0e6;
+  --sky-4: #dcebdf;
 
   /* Neutrals: limestone cream and the sprite outline charcoal */
   --cream-50: #fbf6ea;

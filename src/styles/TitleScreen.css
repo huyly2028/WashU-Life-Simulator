@@ -1,75 +1,266 @@
-/* Title screen: a pixel card over the live campus map. */
+/*
+ * Title screen: a full-screen pixel scene. Three stacked bands:
+ *   sky     stepped sky with the wordmark (takes the spare height)
+ *   scene   Brookings, trees, the cast and walking students, in scene
+ *           pixels times --s (a whole number, so the art stays crisp)
+ *   ground  grass with the brick walk running down to the menu panel
+ */
 .title-screen {
+  --s: 3;
+  --u: calc(var(--s) * 1px); /* one scene pixel on screen */
   position: fixed;
   inset: 0;
   z-index: 50;
-  display: grid;
-  place-items: center;
-  padding: var(--space-4);
-  background: rgba(28, 20, 22, 0.35);
+  display: flex;
+  flex-direction: column;
+  overflow-x: hidden;
   overflow-y: auto;
+  background: var(--green-500) var(--tile-grass);
+  background-size: calc(16 * var(--u));
+  image-rendering: pixelated;
+}
+/* Shorter laptop screens and phones: 2x, so everything fits. */
+@media (max-height: 860px), (max-width: 720px) {
+  .title-screen {
+    --s: 2;
+  }
+}
+@media (min-width: 2400px) and (min-height: 1200px) {
+  .title-screen {
+    --s: 4;
+  }
 }
 
-.title {
-  width: min(440px, 100%);
-  padding: var(--space-6);
+/* ---- Sky: four flat bands, like a pixel-art backdrop. ---- */
+.title__sky {
+  position: relative;
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: flex-end;
+  padding: var(--space-6) var(--space-4) var(--space-3);
   text-align: center;
-  animation: modal-in var(--dur-slow) var(--ease-out) both;
+  background: linear-gradient(
+    to bottom,
+    var(--sky-1) 0 45%,
+    var(--sky-2) 45% 70%,
+    var(--sky-3) 70% 88%,
+    var(--sky-4) 88% 100%
+  );
 }
 
 .title__kicker {
   margin: 0;
+  padding: 2px var(--space-2);
   font-family: var(--font-display);
-  font-size: var(--text-xs);
-  letter-spacing: 0.12em;
+  font-size: var(--text-sm);
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: var(--green-700);
+  color: var(--cream-50);
+  background: var(--green-700);
+  border: var(--px) solid var(--ink-900);
+  animation: title-drop var(--dur-slow) var(--ease-out) both;
 }
 
-/* Original wordmark: chunky red letters with a stepped charcoal shadow. */
+/* Original wordmark: chunky red letters with a stepped charcoal shadow
+   and a gold underlayer. */
 .title__wordmark {
   margin: var(--space-2) 0 0;
   font-family: var(--font-display);
-  font-size: clamp(2.5rem, 9vw, 3.5rem);
+  font-size: clamp(2.75rem, 7.5vw, 5.5rem);
   font-weight: 700;
   line-height: 0.95;
   color: var(--red-700);
   text-shadow:
     var(--px) var(--px) 0 var(--ink-900),
     calc(var(--px) * 2) calc(var(--px) * 2) 0 var(--ink-900),
-    calc(var(--px) * 3) calc(var(--px) * 3) 0 var(--gold-500);
+    calc(var(--px) * 3) calc(var(--px) * 3) 0 var(--ink-900),
+    calc(var(--px) * 4) calc(var(--px) * 4) 0 var(--gold-500),
+    calc(var(--px) * 5) calc(var(--px) * 5) 0 var(--gold-500);
+  animation: title-drop var(--dur-slow) var(--ease-out) 80ms both;
 }
 .title__wordmark span {
-  display: block;
   color: var(--green-700);
 }
-
-/* The cast: 16x24 stand frames at a whole-number 3x, bobbing in turn. */
-.title__cast {
-  display: flex;
-  justify-content: center;
-  gap: var(--space-2);
-  margin-top: var(--space-6);
+@media (max-width: 720px) {
+  .title__wordmark span {
+    display: block;
+  }
 }
-.title__sprite {
-  width: 48px;
-  height: 72px;
-  background-size: 144px 288px; /* the 48x96 sheet at 3x */
-  background-position: 0 0; /* facing down, standing */
+@keyframes title-drop {
+  from {
+    opacity: 0;
+    transform: translateY(-12px);
+  }
+}
+
+/* Two blocky clouds drifting very slowly. */
+.title__cloud {
+  position: absolute;
+  width: calc(28 * var(--u));
+  height: calc(6 * var(--u));
+  background: var(--cream-50);
+  box-shadow:
+    calc(6 * var(--u)) calc(-4 * var(--u)) 0 calc(-1 * var(--u)) var(--cream-50),
+    calc(14 * var(--u)) calc(-6 * var(--u)) 0 calc(-1 * var(--u)) var(--cream-50),
+    0 var(--u) 0 var(--sky-3);
+  opacity: 0.9;
+  animation: title-cloud 90s linear infinite;
+}
+.title__cloud--a {
+  top: 18%;
+  left: 8%;
+}
+.title__cloud--b {
+  top: 34%;
+  left: 68%;
+  animation-duration: 120s;
+  animation-delay: -40s;
+}
+@keyframes title-cloud {
+  from {
+    transform: translateX(-20vw);
+  }
+  to {
+    transform: translateX(30vw);
+  }
+}
+
+/* ---- Scene strip ---- */
+.title__scene {
+  position: relative;
+  flex: none;
+  height: calc(var(--scene-h) * var(--u));
+  background: var(--sky-4); /* the sky's last band, down to the horizon */
+}
+.title__grass {
+  position: absolute;
+  inset: calc(var(--horizon) * var(--u)) 0 0;
+  background: var(--green-500) var(--tile-grass);
+  background-size: calc(16 * var(--u));
+  border-top: var(--u) solid var(--green-700);
+}
+.title__path {
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: calc(var(--path-y) * var(--u));
+  height: calc(16 * var(--u));
+  background: var(--tile-path);
+  background-size: calc(16 * var(--u));
+}
+/* x = 0 is the middle of the screen (rounded to a whole pixel). */
+.title__anchor {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  left: round(down, 50%, 1px);
+  width: 0;
+  height: 100%;
+}
+.title__prop {
+  position: absolute;
+  left: calc(var(--x) * var(--u));
+  top: calc(var(--y) * var(--u));
+  width: calc(var(--w) * var(--u));
+  height: calc(var(--h) * var(--u));
+  max-width: none;
   image-rendering: pixelated;
-  animation: title-bob 1.6s steps(2, jump-none) infinite;
+}
+
+/* Sprite sheets: 16x24 frames, rows down/left/right/up, columns
+   stand/walk A/walk B. */
+.title__sprite {
+  position: absolute;
+  top: calc(var(--y) * var(--u));
+  width: calc(16 * var(--u));
+  height: calc(24 * var(--u));
+  background-size: calc(48 * var(--u)) calc(96 * var(--u));
+  background-position: 0 0;
+  image-rendering: pixelated;
+}
+.title__cast {
+  left: calc(var(--x) * var(--u));
+  animation: title-bob 1.6s steps(1) infinite;
   animation-delay: calc(var(--i) * 0.2s);
 }
 @keyframes title-bob {
   50% {
-    transform: translateY(calc(var(--px) * -1));
+    transform: translateY(calc(var(--u) * -1));
+  }
+}
+
+/* Walkers cross the whole screen: stand, A, stand, B at about 8 fps. */
+.title__walker {
+  animation:
+    title-walk-frames 0.5s steps(1) infinite,
+    title-cross var(--dur) linear var(--delay) infinite;
+}
+.title__walker--left {
+  background-position-y: calc(-24 * var(--u));
+  animation-direction: normal, reverse;
+}
+.title__walker--right {
+  background-position-y: calc(-48 * var(--u));
+}
+@keyframes title-walk-frames {
+  0%,
+  50% {
+    background-position-x: 0;
+  }
+  25% {
+    background-position-x: calc(-16 * var(--u));
+  }
+  75% {
+    background-position-x: calc(-32 * var(--u));
+  }
+}
+@keyframes title-cross {
+  from {
+    left: calc(-50vw - 20 * var(--u));
+  }
+  to {
+    left: 50vw;
+  }
+}
+
+/* ---- Ground: the brick walk runs from the path down to the panel. ---- */
+.title__ground {
+  position: relative;
+  flex: none;
+  display: flex;
+  justify-content: center;
+  padding: var(--space-4) var(--space-4) var(--space-6);
+}
+.title__ground::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: calc(50% - 16 * var(--u));
+  width: calc(32 * var(--u));
+  background: var(--tile-brick);
+  background-size: calc(16 * var(--u));
+}
+
+.title {
+  position: relative;
+  width: min(400px, 100%);
+  padding: var(--space-4) var(--space-6);
+  text-align: center;
+  animation: title-rise var(--dur-slow) var(--ease-out) 160ms both;
+}
+@keyframes title-rise {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
   }
 }
 
 .title__buttons {
   display: grid;
   gap: var(--space-3);
-  margin-top: var(--space-6);
 }
 .title__button {
   flex-direction: column;
@@ -85,7 +276,7 @@
 }
 
 .title__note {
-  margin: var(--space-4) 0 0;
+  margin: var(--space-3) 0 0;
   padding: var(--space-2) var(--space-3);
   background: var(--cream-50);
   border: var(--px) solid var(--red-700);
@@ -95,9 +286,10 @@
 
 .title__controls,
 .title__credits {
-  margin: var(--space-4) 0 0;
+  margin: var(--space-3) 0 0;
   font-family: var(--font-display);
   font-size: var(--text-xs);
+  line-height: 1.3;
   color: var(--text-muted);
 }
 .title__credits {
@@ -112,7 +304,15 @@
 
 @media (prefers-reduced-motion: reduce) {
   .title,
-  .title__sprite {
+  .title__kicker,
+  .title__wordmark,
+  .title__cloud,
+  .title__cast {
     animation: none;
+  }
+  /* Walkers stand still, spread along the path. */
+  .title__walker {
+    animation: none;
+    left: calc(var(--rest) * var(--u));
   }
 }
