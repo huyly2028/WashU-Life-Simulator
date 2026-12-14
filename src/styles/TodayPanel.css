@@ -104,6 +104,11 @@
 .today__item.is-done {
   opacity: 0.5;
 }
+/* A talk whose time hasn't come yet: greyed out until it does. */
+.today__item.is-later {
+  opacity: 0.55;
+  filter: grayscale(1);
+}
 
 .today__icon {
   display: grid;

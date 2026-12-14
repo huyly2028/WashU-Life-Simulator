@@ -30,6 +30,7 @@ import {
   npcsAround,
   npcWaitsOutside,
   pickBark,
+  todaysEncounters,
   waitingEncounters,
 } from './state/story.js';
 import { NPCS } from './data/npcs.js';
@@ -92,7 +93,8 @@ export default function App() {
   const [hintDismissed, setHintDismissed] = useState(false);
   // The encounter on screen: { id, enter, npc }. `enter` is the building to
   // go on into once it's done (null for start-of-day encounters and talks).
-  // A surprise event is { event: id, location } instead.
+  // A surprise event is { event: id, location, weather, slot } instead
+  // (where and in which time slot the action that rolled it happened).
   const [dialogue, setDialogue] = useState(null);
   // NPCs who've had their talk today stay where they were to chat (barks).
   const [chatted, setChatted] = useState({ dayIndex: -1, people: [] });
@@ -165,12 +167,15 @@ export default function App() {
   }, [morning]);
 
   // ---- NPCs on the map ----------------------------------------------------
+  // Encounters whose time has come (their NPC waits with a "!"), and the
+  // NPCs who have one today at all (some later in the day).
   const waiting = day ? waitingEncounters(state) : [];
+  const talkingToday = new Set(day ? todaysEncounters(state).map((e) => e.npc) : []);
 
   // Each morning, pick one or two NPCs to idle near home (not saved; purely
   // for life on the map). Random, so it happens here, not in the reducer.
   useEffect(() => {
-    const busy = new Set(waitingEncounters(state).map((e) => e.npc));
+    const busy = new Set(todaysEncounters(state).map((e) => e.npc));
     const pool = npcsAround(state).filter((id) => !busy.has(id));
     const count = Math.min(pool.length, 1 + Math.floor(Math.random() * 2));
     const ids = [];
@@ -192,7 +197,7 @@ export default function App() {
         ...(chatted.dayIndex === state.dayIndex ? chatted.people : []).map((c) => ({ ...c, waiting: false })),
         // And one or two others hang around home.
         ...(idle.dayIndex === state.dayIndex ? idle.ids : [])
-          .filter((id) => around.has(id))
+          .filter((id) => around.has(id) && !talkingToday.has(id))
           .map((id) => ({ npcId: id, location: NPCS[id].home, waiting: false })),
       ])
     : [];
@@ -273,10 +278,11 @@ export default function App() {
     const { x, y, walk } = placeOf(item);
     setFocusRequest({ key: Date.now(), x, y, walk: isTouchOnly() && !item.done ? walk : null });
   };
-  // Arrows at the screen edge for unfinished talks and obligations.
+  // Arrows at the screen edge for unfinished talks (once their time has
+  // come) and obligations.
   const edgeTargets = showToday
     ? today.items
-        .filter((i) => !i.done && i.kind !== 'goal')
+        .filter((i) => !i.done && !i.later && i.kind !== 'goal')
         .map((i) => ({ key: i.key, npcId: i.kind === 'person' ? i.npcId : null, ...placeOf(i) }))
     : [];
 
@@ -331,7 +337,7 @@ export default function App() {
   const handleDialogueChoose = (choice) =>
     dispatch(
       dialogue.event
-        ? { type: 'RESOLVE_EVENT', id: dialogue.event, location: dialogue.location, weather: dialogue.weather, choice }
+        ? { type: 'RESOLVE_EVENT', id: dialogue.event, location: dialogue.location, weather: dialogue.weather, slot: dialogue.slot, choice }
         : { type: 'RESOLVE_ENCOUNTER', id: dialogue.id, choice },
     );
 
@@ -366,8 +372,9 @@ export default function App() {
       const notes = goal ? [...action.notes, `Goal done: ${goal.text}`] : action.notes;
       setActionResult({ key: Date.now(), label: action.label, text: action.result, notes, effects });
     }
-    const event = rollSurpriseEvent(state, openLocation, weather, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
-    if (event) setDialogue({ event: event.id, location: openLocation, weather });
+    // The roll uses the slot the action was in (state is still from before it).
+    const event = rollSurpriseEvent(state, openLocation, weather, state.slot, SURPRISE_EVENT_CHANCE, Math.random(), Math.random());
+    if (event) setDialogue({ event: event.id, location: openLocation, weather, slot: state.slot });
   };
 
   // Turning in early from the HUD: same card, but it can be cancelled.

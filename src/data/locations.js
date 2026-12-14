@@ -7,6 +7,8 @@ import { NPCS } from './npcs.js';
 //   id       unique within the location
 //   label    button text
 //   late     true if doing it last makes tonight a late night (less sleep)
+//   time     optional slot or list of slots ("morning", "afternoon",
+//            "evening") it's offered in; hidden outside them. None = any.
 //   effects  stat changes, shown to the player before they choose
 //   text     one line shown with the action
 //   result   optional line shown after doing it
@@ -28,10 +30,10 @@ export const LOCATIONS = {
     place: 'South 40',
     blurb: "Your little corner of the South 40. Twin XL bed, one window, zero storage.",
     actions: [
-      { id: 'nap', label: 'Take a nap', effects: { energy: 12, smarts: -2 }, text: "Twenty minutes. Just twenty minutes.", result: "It was two hours. You feel brand new and slightly unsure what year it is." },
+      { id: 'nap', time: 'afternoon', label: 'Take a nap', effects: { energy: 12, smarts: -2 }, text: "Twenty minutes. Just twenty minutes.", result: "It was two hours. You feel brand new and slightly unsure what year it is." },
       { id: 'rest', label: 'Stay in and recharge', effects: { mental: 10, energy: 4, physical: -3 }, text: "Blanket. Snacks. One episode, max.", result: "It was five episodes. No regrets." },
       { id: 'call-home', label: 'Call home', effects: { mental: 8, smarts: -1 }, text: "Your family picks up on the first ring.", result: "You hear about the dog, the neighbors, and how proud they are of you. You needed that." },
-      { id: 'sleep-in', label: 'Sleep in', effects: { energy: 20, smarts: -5 }, text: "The snooze button is right there.", result: "You hit it eleven times. Each one felt incredible." },
+      { id: 'sleep-in', time: 'morning', label: 'Sleep in', effects: { energy: 20, smarts: -5 }, text: "The snooze button is right there.", result: "You hit it eleven times. Each one felt incredible." },
       // Unlocked by the roommate's study offer (encounter huy-study-offer);
       // more Smarts than studying alone, smaller Mental Health cost. Gone if
       // they move out. Text from CLAUDE.md (Huy's arc); the name comes from
@@ -65,7 +67,7 @@ export const LOCATIONS = {
     blurb: "The South 40's dining hall. Open until midnight, the most important fact on campus.",
     actions: [
       { id: 'meal', label: 'Grab a meal', effects: { energy: 8, physical: 3 }, text: "Tray, plate, the usual.", result: "Warm food and a full stomach. Everything's a little better now." },
-      { id: 'late-night', late: true, label: 'Late-night food', effects: { mental: 5, energy: 4, physical: -4 }, text: "11 PM. The fries are calling.", result: "Fries at midnight hit different. Your arteries disagree." },
+      { id: 'late-night', time: 'evening', late: true, label: 'Late-night food', effects: { mental: 5, energy: 4, physical: -4 }, text: "11 PM. The fries are calling.", result: "Fries at midnight hit different. Your arteries disagree." },
       { id: 'coffee-study', study: true, label: 'Coffee and homework', effects: { smarts: 5, energy: 3, physical: -1 }, text: "A corner table, a coffee, and a stack of homework.", result: "Half studying, half people-watching. Still counts." },
     ],
   },
@@ -77,7 +79,7 @@ export const LOCATIONS = {
     actions: [
       { id: 'hang-out', label: 'Hang out with the floor', effects: { mental: 10, energy: -5, smarts: -2 }, text: "Someone brought a speaker. Someone brought snacks. Everyone's in the common room.", result: "Three hours of nothing in particular. The best three hours of the week." },
       { id: 'floor-event', label: 'Floor event', effects: { mental: 6, energy: -3 }, text: "Name tags, pizza, and an icebreaker Jordan swears is fun.", result: "The icebreaker was not fun. The pizza was. You made a friend." },
-      { id: 'party', late: true, label: 'Go to a party', effects: { mental: 15, energy: -15, physical: -5 }, text: "Music through the walls and a line out the door.", result: "You danced, you laughed, you lost your voice. Tomorrow-you will feel this." },
+      { id: 'party', time: 'evening', late: true, label: 'Go to a party', effects: { mental: 15, energy: -15, physical: -5 }, text: "Music through the walls and a line out the door.", result: "You danced, you laughed, you lost your voice. Tomorrow-you will feel this." },
     ],
   },
 

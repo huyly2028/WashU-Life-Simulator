@@ -7,6 +7,7 @@ import { STAT_EVENTS } from '../data/statEvents.js';
 import { ORG_EVENTS } from '../data/orgEvents.js';
 import { NPCS } from '../data/npcs.js';
 import { CALENDAR } from '../data/calendar.js';
+import { opensAt } from '../data/slots.js';
 import { activeClub, addStanding, isGreekMember, standingIn } from './orgs.js';
 import {
   RELATIONSHIP_MIN,
@@ -147,26 +148,36 @@ export function nextMorningEncounter(state) {
 const scheduledAtBuildings = (state) =>
   ENCOUNTERS.filter((e) => e.day === todayId(state) && e.location !== null && isEligible(state, e));
 
-// Encounters waiting at buildings today: the scheduled ones, plus today's
-// random-pool pick if it hasn't played yet. Checked live: a choice made this
-// morning can make one appear (e.g. picking a recruitment track).
-export function waitingEncounters(state) {
+// Every encounter at a building today, whether or not its time has come:
+// the scheduled ones, plus today's random-pool pick if it hasn't played yet.
+// Checked live: a choice made this morning can make one appear (e.g.
+// picking a recruitment track).
+export function todaysEncounters(state) {
   const random = state.randomEncounter ? ENCOUNTER_BY_ID[state.randomEncounter] : null;
   const scheduled = onlyOneAsk(state, scheduledAtBuildings(state));
   return random && isEligible(state, random) ? [...scheduled, random] : scheduled;
 }
 
+// Whether an encounter's time has come: one with `time` waits until the
+// first of its slots and then stays until the day ends.
+export const hasArrived = (state, encounter) => state.slot >= opensAt(encounter.time);
+
+// Encounters waiting at buildings right now (their NPC has a "!").
+export const waitingEncounters = (state) => todaysEncounters(state).filter((e) => hasArrived(state, e));
+
 /**
  * Today's talks for the Today list: one entry per NPC who has (or had) an
- * encounter waiting at a building today, { npcId, location, done }. An NPC
- * is done once every one of their talks today is resolved. Start-of-day
- * encounters aren't included (they play by themselves), and neither is an
- * encounter that never became available (e.g. the Valentine's ask that lost).
+ * encounter at a building today, { npcId, location, done, later }. `later`
+ * means it's still to come (its time slot hasn't arrived: shown greyed out
+ * with when). An NPC is done once every one of their talks today is
+ * resolved. Start-of-day encounters aren't included (they play by
+ * themselves), and neither is an encounter that never became available
+ * (e.g. the Valentine's ask that lost).
  */
 export function todaysTalks(state) {
   const day = todayId(state);
   if (!day) return [];
-  const pending = waitingEncounters(state).filter((e) => e.npc);
+  const pending = todaysEncounters(state).filter((e) => e.npc);
   const resolved = ENCOUNTERS.filter(
     (e) =>
       e.npc &&
@@ -179,9 +190,12 @@ export function todaysTalks(state) {
   const byNpc = new Map();
   for (const e of all) {
     const isPending = pending.includes(e);
+    const later = isPending && !hasArrived(state, e) ? { opens: e.time } : null;
     const entry = byNpc.get(e.npc);
-    if (!entry) byNpc.set(e.npc, { npcId: e.npc, location: e.location, done: !isPending });
-    else if (isPending) Object.assign(entry, { location: e.location, done: false });
+    // A talk that's here now wins over one still to come.
+    if (!entry || (isPending && (entry.done || (entry.later && !later)))) {
+      byNpc.set(e.npc, { npcId: e.npc, location: e.location, done: !isPending, later });
+    }
   }
   return [...byNpc.values()];
 }

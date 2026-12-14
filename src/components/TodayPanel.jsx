@@ -11,7 +11,8 @@ const placeName = (id) => LOCATIONS[id]?.name ?? id;
 
 /**
  * "Today": who wants to talk, required obligations and the daily goal
- * (selectors.selectTodayList). Done items get a check and fade. Clicking an
+ * (selectors.selectTodayList). Done items get a check and fade; talks
+ * still to come later today are greyed out with when. Clicking an
  * item calls onSelect (App pans the map there, and walks there on touch).
  * The header collapses the list (J does too); while collapsed it shows how
  * many items are left.
@@ -47,7 +48,7 @@ export default function TodayPanel({ list, collapsed, flash, onToggle, onSelect 
             <li key={item.key}>
               <button
                 type="button"
-                className={`today__item${item.done ? ' is-done' : ''}`}
+                className={`today__item${item.done ? ' is-done' : ''}${item.later ? ' is-later' : ''}`}
                 onClick={() => onSelect(item)}
               >
                 <ItemIcon item={item} />
@@ -77,6 +78,8 @@ function mainText(item) {
 }
 
 function subText(item) {
+  // Someone whose talk is later today (its time slot hasn't come yet).
+  if (item.later) return `Later today · ${placeName(item.location)}`;
   // The label already says "(required)".
   if (item.kind === 'obligation') return placeName(item.location);
   if (item.kind === 'goal') {

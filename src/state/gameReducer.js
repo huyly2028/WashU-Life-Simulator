@@ -175,11 +175,12 @@ export function gameReducer(state, action) {
     }
 
     // The player picked a response to a surprise event. Which event fired
-    // was rolled outside the reducer (App) and arrives here by id.
+    // was rolled outside the reducer (App) and arrives here by id, with the
+    // place and time slot of the action that rolled it.
     case 'RESOLVE_EVENT': {
       const event = EVENT_BY_ID[action.id];
       const choice = event?.choices[action.choice];
-      if (!choice || !canFireEvent(state, event, action.location, action.weather)) return state;
+      if (!choice || !canFireEvent(state, event, action.location, action.weather, action.slot)) return state;
       const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, null, choice);
       return { ...next, firedEvents: [...state.firedEvents, event.id], eventDay: state.dayIndex };
     }

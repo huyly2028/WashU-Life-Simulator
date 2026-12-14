@@ -19,7 +19,7 @@ import {
   ENDING_LEGEND_MENTAL,
   ENDING_LEGEND_SMARTS_BELOW,
 } from '../data/rules.js';
-import { SLOTS } from '../data/slots.js';
+import { SLOTS, fitsSlot } from '../data/slots.js';
 import {
   ACTIONS_PER_DAY,
   SLEEP_ENERGY,
@@ -69,8 +69,10 @@ export function actionBlocker(state, action) {
   return null;
 }
 
-// Whether an action is offered at all (some are unlocked by story choices).
+// Whether an action is offered at all right now: some only in certain time
+// slots (`time`), some unlocked by story choices.
 export function isActionVisible(state, action) {
+  if (!fitsSlot(action.time, state.slot)) return false;
   const req = action.requires;
   if (!req) return true;
   if (req.unlocked && !state.unlocked.includes(req.unlocked)) return false;
