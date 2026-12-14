@@ -114,7 +114,14 @@
 
 .modal__actions {
   display: flex;
+  flex-wrap: wrap;
   justify-content: flex-end;
   gap: var(--space-3);
   margin-top: var(--space-6);
+}
+/* Phones: buttons share the row evenly (and stack if they must). */
+@media (max-width: 480px) {
+  .modal__actions > .pixel-button {
+    flex: 1 1 auto;
+  }
 }

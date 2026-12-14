@@ -67,6 +67,7 @@ canvas,
   font-size: var(--text-sm);
   font-weight: 600;
   line-height: 1;
+  white-space: nowrap; /* a label never breaks; the row wraps instead */
   border: var(--px) solid var(--ink-900);
   box-shadow:
     inset var(--px) var(--px) 0 var(--shine-soft),
