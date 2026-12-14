@@ -13,6 +13,8 @@
 //   &unlock=studyWithHuy         unlocked actions
 //   &random=luke-pizza           force today's random-pool encounter
 //   &random=none                 ...or none today
+//   &slot=evening                start later in the day: afternoon or evening
+//                                (the earlier slots count as used)
 //
 // Two NPCs waiting off-screen (Today list arrows):
 //   ?day=first-day&random=none   Poppy at Sumers and Prof. Hargrove at Olin
@@ -36,6 +38,7 @@
 import { CALENDAR } from '../data/calendar.js';
 import { createInitialState, startDay } from './gameReducer.js';
 import { STANDING_START } from '../data/rules.js';
+import { SLOTS } from '../data/slots.js';
 
 // Whether the page URL asks for a testing start (then the title screen is
 // skipped).
@@ -77,7 +80,9 @@ export function createStartState(search = typeof window === 'undefined' ? '' : w
   // Recompute the morning for the day we landed on (rolling the random pool
   // as a real morning would, unless one is asked for).
   const started = startDay(s, { randomChance: Math.random(), randomPick: Math.random() });
+  const slot = SLOTS.indexOf(params.get('slot'));
+  const timed = slot > 0 ? { ...started, slot } : started;
   const random = params.get('random');
-  if (!random) return started;
-  return { ...started, randomEncounter: random === 'none' ? null : random };
+  if (!random) return timed;
+  return { ...timed, randomEncounter: random === 'none' ? null : random };
 }

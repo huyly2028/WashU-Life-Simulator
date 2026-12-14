@@ -1,16 +1,16 @@
 // Tunable numbers for the daily loop. Kept in data (not components) so
 // balancing never means hunting through UI code.
 
-export const DAY_START_HOUR = 8; // 8:00 AM
-export const DAY_END_HOUR = 24; // midnight: every action must finish by then
-export const ACTIONS_PER_DAY = 3;
+import { SLOTS } from './slots.js';
 
-// Sleep. Bedtime is when your last action ended, but never earlier than
-// EARLIEST_BEDTIME (you don't go to bed at 2 PM just because you're done).
-// Going to bed later restores less Energy.
-export const EARLIEST_BEDTIME = 22; // 10:00 PM
-export const SLEEP_ENERGY_BASE = 36; // Energy restored for a 10 PM bedtime
-export const SLEEP_ENERGY_LOST_PER_HOUR = 6; // ...minus this per hour later
+// Every day has three time slots (data/slots.js), and every action takes
+// exactly one, so a day is three actions.
+export const ACTIONS_PER_DAY = SLOTS.length;
+
+// Sleep: Energy restored overnight, by the kind of night. A late night is
+// one whose last action was a late one (late: true: parties, late-night
+// food, cramming); an early night is ending the day with slots left.
+export const SLEEP_ENERGY = { early: 42, normal: 36, late: 26 };
 
 // Small cost every night to every stat, so idling isn't free.
 export const NIGHTLY_DRAIN = 3;
@@ -77,7 +77,7 @@ export const FINAL_QUESTIONS = 5;
 export const FINAL_SECONDS_BASE = 8; // seconds per question at 0 Energy...
 export const FINAL_SECONDS_PER_ENERGY = 0.12; // ...plus this per point of Energy (60 -> 15 s)
 export const FINAL_SMARTS_PER_HINT = 25; // one question with a wrong answer crossed out per this much Smarts
-export const FINAL_EXAM_HOURS = 3; // the exam takes the morning and one of the day's actions
+// The exam takes one time slot (the morning).
 
 // GPA for a semester (state/selectors.js semesterGpa): a weighted mix of the
 // semester's average end-of-day Smarts and the final exam score (both as

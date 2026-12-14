@@ -1,6 +1,6 @@
 import { useRef, useState } from 'react';
 import { CALENDAR } from '../data/calendar.js';
-import { formatClock, formatDate } from '../format.js';
+import { formatDate } from '../format.js';
 import { windDownLine } from '../data/windDown.js';
 import useFocusTrap from '../hooks/useFocusTrap.js';
 import EffectChips, { formatDelta } from './EffectChips.jsx';
@@ -8,14 +8,18 @@ import { OBLIGATION_SKIP_STANDING } from '../data/rules.js';
 import { orgName } from '../state/orgs.js';
 import '../styles/Modal.css';
 
+// The card's title for each kind of night (selectors.sleepOutcome).
+const NIGHT_TITLES = { early: 'Early night', normal: 'Day over', late: 'Late night' };
+
 /**
- * "Lights out" card at the end of a day. Shows bedtime and what sleep and
- * the nightly drain will do (effects up front, like actions), plus which
- * day is next (its flavor line is on the DayTransition card). The wind-down
- * line (data/windDown.js) depends on bedtime and is picked once per card.
+ * "Lights out" card at the end of a day. Shows the kind of night (early,
+ * normal, late) and what sleep and the nightly drain will do (effects up
+ * front, like actions), plus which day is next (its flavor line is on the
+ * DayTransition card). The wind-down line (data/windDown.js) depends on the
+ * kind of night and is picked once per card.
  *
  * Props:
- *   outcome     selectors.sleepOutcome(state): { bedtime, effects }
+ *   outcome     selectors.sleepOutcome(state): { night, effects }
  *   dayIndex    today's index, to name tomorrow
  *   missed      required club/chapter events skipped today (orgs.js
  *               obligationsToday, not done): each costs standing tonight
@@ -31,14 +35,14 @@ export default function EndOfDay({ outcome, dayIndex, missed = [], early, onSlee
   useFocusTrap(ref, { onEscape: early ? onCancel : undefined, restoreFocus: early });
   const tomorrow = CALENDAR[dayIndex + 1];
   // Picked when the card opens, so it doesn't change on every re-render.
-  const [line] = useState(() => windDownLine(outcome.bedtime));
+  const [line] = useState(() => windDownLine(outcome.night));
 
   return (
     <div className={`modal-backdrop${early ? '' : ' modal-backdrop--delayed'}`}>
       <div className="modal panel" role="dialog" aria-modal="true" aria-labelledby="end-of-day-title" ref={ref}>
-        <p className="modal__kicker">{early ? 'Calling it a night' : 'Day over'}</p>
+        <p className="modal__kicker">{early ? 'Calling it a night' : 'Lights out'}</p>
         <h2 id="end-of-day-title" className="modal__title">
-          Lights out at {formatClock(outcome.bedtime)}
+          {NIGHT_TITLES[outcome.night]}
         </h2>
         <p className="modal__text">{line}</p>
 

@@ -126,7 +126,7 @@ const TRIGGERS = {
 // Start-of-day encounters (location: null), decided once when the day
 // begins. The reducer stores the result as state.morningQueue, so an
 // encounter whose condition only becomes true later in the day doesn't
-// suddenly pop up at 4 PM.
+// suddenly pop up in the evening.
 export function morningEncounterIds(state) {
   const day = todayId(state);
   const scheduled = ENCOUNTERS.filter((e) => e.day === day && e.location === null && isEligible(state, e));

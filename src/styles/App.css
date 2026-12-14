@@ -27,8 +27,8 @@
   padding: var(--space-3);
 }
 
-/* The clock's wrapper holds the "Saved ✓" badge in its corner. */
-.hud__clock {
+/* The day HUD's wrapper holds the "Saved ✓" badge in its corner. */
+.hud__day {
   position: relative;
 }
 
@@ -54,7 +54,7 @@
   .hud__card {
     padding: var(--space-2);
   }
-  /* Phones: clock, stats, then Today, all full width. */
+  /* Phones: day HUD, stats, then Today, all full width. */
   .hud__col {
     display: contents;
   }

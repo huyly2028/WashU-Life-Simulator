@@ -1,0 +1,129 @@
+.day-hud {
+  padding: var(--space-3);
+}
+
+.day-hud__meta {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--green-700);
+}
+
+.day-hud__day {
+  font-size: var(--text-lg);
+  color: var(--accent);
+}
+
+.day-hud__date {
+  margin: 0;
+  color: var(--text-muted);
+  line-height: 1;
+}
+
+.day-hud__date-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  min-height: 32px;
+}
+
+/* Real weather: the 16px icon at 2x and the high. */
+.day-hud__weather {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+  color: var(--text-muted);
+  white-space: nowrap;
+}
+.day-hud__weather img {
+  display: block;
+}
+
+/* Morning · Afternoon · Evening: three joined pixel steps. Done ones get a
+   check and fade back; the current one is gold and sits a pixel higher. */
+.day-hud__slots {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  margin: var(--space-2) 0 0;
+  padding: 0;
+  list-style: none;
+  border: var(--px) solid var(--ink-900);
+  background: var(--ink-900);
+  gap: var(--px);
+}
+.day-hud__slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
+  min-height: 28px;
+  padding: 0 var(--space-1);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  white-space: nowrap;
+  color: var(--text-muted);
+  background: var(--cream-100);
+  box-shadow: inset var(--px) var(--px) 0 var(--cream-50);
+  transition:
+    background-color var(--dur-med) var(--ease-out),
+    color var(--dur-med) var(--ease-out);
+}
+.day-hud__slot.is-done {
+  background: var(--cream-300);
+  color: var(--ink-700);
+  box-shadow: inset var(--px) var(--px) 0 rgba(42, 28, 30, 0.15);
+}
+.day-hud__slot.is-now {
+  background: var(--gold-500);
+  color: var(--ink-900);
+  font-weight: 600;
+  box-shadow:
+    inset var(--px) var(--px) 0 var(--gold-300),
+    inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--gold-700);
+}
+.day-hud__check {
+  color: var(--green-700);
+  font-weight: 700;
+}
+.day-hud__check:empty {
+  display: none;
+}
+
+/* Phones: day info on the left, weather on the right, slots across. */
+@media (max-width: 720px) {
+  .day-hud {
+    padding: var(--space-2);
+  }
+  .day-hud__day {
+    font-size: var(--text-md);
+  }
+  .day-hud__slot {
+    min-height: 24px;
+  }
+}
+
+.day-hud__buttons {
+  display: flex;
+  gap: var(--space-2);
+  margin-top: var(--space-3);
+}
+.day-hud__end,
+.day-hud__menu {
+  min-height: 30px;
+  padding-inline: var(--space-3);
+  font-size: var(--text-xs);
+}
+.day-hud__end {
+  flex: 1;
+}
+@media (max-width: 720px) {
+  .day-hud__buttons {
+    margin-top: var(--space-2);
+  }
+}

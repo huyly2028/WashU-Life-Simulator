@@ -1,12 +1,5 @@
 import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
-import {
-  DAY_START_HOUR,
-  ACTIONS_PER_DAY,
-  ROMANCE_SPRING_MENTAL,
-  STANDING_START,
-  OBLIGATION_SKIP_STANDING,
-  FINAL_EXAM_HOURS,
-} from '../data/rules.js';
+import { ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL, STANDING_START, OBLIGATION_SKIP_STANDING } from '../data/rules.js';
 import { CALENDAR } from '../data/calendar.js';
 import {
   actionBlocker,
@@ -39,8 +32,10 @@ export function createInitialState() {
   const state = {
     stats: Object.fromEntries(STATS.map((s) => [s.id, STAT_START])),
     dayIndex: 0, // index into CALENDAR (data/calendar.js)
-    hour: DAY_START_HOUR, // fractional hours, 8 = 8:00 AM, 24 = midnight
-    actionsLeft: ACTIONS_PER_DAY,
+    // Time slots used today (rules.js SLOTS): 0 Morning, 1 Afternoon,
+    // 2 Evening, 3 = the day is over. Every action takes one.
+    slot: 0,
+    lateNight: false, // the day's last action was a late one (less sleep tonight)
     location: 'room', // the last building the player entered
 
     // Story (see state/story.js)
@@ -111,7 +106,7 @@ export function gameReducer(state, action) {
       return { ...state, location: action.location };
 
     // Take one of the actions offered where the player is standing. It uses
-    // one of the day's actions, advances the clock, and applies its effects
+    // one of the day's three time slots and applies its effects
     // (adjusted for action.weather, today's real weather, passed in).
     // Club and chapter actions also raise standing; a required one is marked
     // as attended. Invalid requests (wrong place, no time, none left) change
@@ -126,8 +121,8 @@ export function gameReducer(state, action) {
       const next = {
         ...state,
         stats: goal ? applyEffects(stats, goal.reward) : stats,
-        hour: state.hour + chosen.hours,
-        actionsLeft: state.actionsLeft - 1,
+        slot: state.slot + 1,
+        lateNight: Boolean(chosen.late),
         goalDone: state.goalDone || Boolean(goal),
         attended: chosen.obligation ? [...state.attended, chosen.id] : state.attended,
       };
@@ -136,7 +131,7 @@ export function gameReducer(state, action) {
     }
 
     // Go to bed: apply sleep and the nightly drain, then wake up in your room
-    // at 8 AM on the next calendar day with a fresh set of actions.
+    // on the next calendar day, in the Morning.
     // action.rolls: random numbers for tomorrow's random-pool encounter.
     // Required club or chapter events skipped today cost standing first.
     // Today's Smarts goes into the semester's log, and on a semester's last
@@ -157,8 +152,8 @@ export function gameReducer(state, action) {
         ...next,
         stats: applyEffects(next.stats, sleepOutcome(next).effects),
         dayIndex: next.dayIndex + 1,
-        hour: DAY_START_HOUR,
-        actionsLeft: ACTIONS_PER_DAY,
+        slot: 0,
+        lateNight: false,
         location: 'room',
       }, action.rolls);
     }
@@ -170,10 +165,10 @@ export function gameReducer(state, action) {
       const encounter = ENCOUNTER_BY_ID[action.id];
       const choice = encounter?.choices[action.choice];
       if (!choice || !isEligible(state, encounter)) return state;
-      // Some choices cost actions (burnout, getting sick).
-      const actionsLeft = Math.max(0, state.actionsLeft - (choice.costsActions ?? 0));
+      // Some choices cost time slots (burnout, getting sick).
+      const slot = Math.min(ACTIONS_PER_DAY, state.slot + (choice.costsActions ?? 0));
       return applyChoiceToStory(
-        { ...state, stats: applyEffects(state.stats, choice.effects), actionsLeft },
+        { ...state, stats: applyEffects(state.stats, choice.effects), slot },
         encounter,
         choice,
       );
@@ -191,7 +186,7 @@ export function gameReducer(state, action) {
 
     // The final exam on a finals day (calendar `exam`): the quiz's score
     // (or the auto-resolved one, if skipped) feeds this semester's GPA. It
-    // takes the morning and one of the day's actions. Only once.
+    // takes one time slot (the morning). Only once.
     case 'FINISH_FINAL': {
       const day = CALENDAR[state.dayIndex];
       if (!day?.exam || state.finals[day.semester]) return state;
@@ -199,8 +194,8 @@ export function gameReducer(state, action) {
       return {
         ...state,
         finals: { ...state.finals, [day.semester]: { correct, total, skipped: Boolean(skipped) } },
-        hour: state.hour + FINAL_EXAM_HOURS,
-        actionsLeft: Math.max(0, state.actionsLeft - 1),
+        slot: Math.min(ACTIONS_PER_DAY, state.slot + 1),
+        lateNight: false,
       };
     }
 

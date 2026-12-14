@@ -61,7 +61,7 @@
   color: var(--text-muted);
 }
 
-/* "Saved ✓" in the corner of the clock after each autosave. */
+/* "Saved ✓" in the corner of the day HUD after each autosave. */
 .saved-indicator {
   position: absolute;
   top: var(--space-2);

@@ -8,6 +8,7 @@
 import { CALENDAR } from '../data/calendar.js';
 import { BUILDINGS } from '../data/mapLayout.js';
 import { STATS } from '../data/stats.js';
+import { ACTIONS_PER_DAY } from '../data/rules.js';
 import { createInitialState } from './gameReducer.js';
 
 export const SAVE_KEY = 'washu-sim-save-v1';
@@ -33,8 +34,7 @@ export function validate(data) {
     Number.isInteger(s.dayIndex) &&
     s.dayIndex >= 0 &&
     s.dayIndex <= CALENDAR.length &&
-    Number.isFinite(s.hour) &&
-    Number.isInteger(s.actionsLeft) &&
+    (Number.isInteger(s.slot) || Number.isInteger(s.actionsLeft)) &&
     typeof s.location === 'string' &&
     isObject(s.relationships) &&
     Array.isArray(s.seenEncounters) &&
@@ -43,9 +43,14 @@ export function validate(data) {
   if (!ok) return null;
 
   const fresh = createInitialState();
+  // Saves from before time slots kept a clock (hour) and actionsLeft: the
+  // slots used are the actions used.
+  const { hour: _hour, actionsLeft, ...rest } = s;
+  const slot = Number.isInteger(s.slot) ? s.slot : ACTIONS_PER_DAY - actionsLeft;
   const state = {
     ...fresh,
-    ...s,
+    ...rest,
+    slot: Math.min(ACTIONS_PER_DAY, Math.max(0, slot)),
     finals: { ...fresh.finals, ...(isObject(s.finals) ? s.finals : {}) },
     smartsLog: { ...fresh.smartsLog, ...(isObject(s.smartsLog) ? s.smartsLog : {}) },
     // The player appears at this location's door; unknown places mean home.

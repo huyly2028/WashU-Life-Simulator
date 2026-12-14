@@ -1,6 +1,6 @@
-// Lines for the end-of-day card, picked at random by bedtime
-// (selectors.sleepOutcome(state).bedtime, in hours: 22 to 24).
-//   early: bedtime 22 or earlier    normal: before 24    late: 24 (midnight)
+// Lines for the end-of-day card, picked at random by the kind of night
+// (selectors.sleepOutcome(state).night): "early" (ended the day with time
+// slots left), "normal", or "late" (the day's last action was a late one).
 export const WIND_DOWN = {
   early: [
     "An early night. Future you is already grateful.",
@@ -20,8 +20,7 @@ export const WIND_DOWN = {
   ],
 };
 
-export function windDownLine(bedtime, roll = Math.random()) {
-  const tier = bedtime <= 22 ? 'early' : bedtime < 24 ? 'normal' : 'late';
-  const lines = WIND_DOWN[tier];
+export function windDownLine(night, roll = Math.random()) {
+  const lines = WIND_DOWN[night] ?? WIND_DOWN.normal;
   return lines[Math.floor(roll * lines.length) % lines.length];
 }

@@ -12,6 +12,7 @@ import {
 import {
   completesGoal,
   currentDay,
+  currentSlot,
   dailyGoal,
   isBuildingInteractive,
   isDayOver,
@@ -41,7 +42,7 @@ import { crowdSize } from './game/crowd.js';
 import { isTextField, isTouchOnly } from './game/controls.js';
 import CampusMap from './components/CampusMap.jsx';
 import StatBars from './components/StatBars.jsx';
-import ClockHUD from './components/ClockHUD.jsx';
+import DayHUD from './components/DayHUD.jsx';
 import LocationPanel from './components/LocationPanel.jsx';
 import EndOfDay from './components/EndOfDay.jsx';
 import Ending from './components/Ending.jsx';
@@ -110,19 +111,19 @@ export default function App() {
 
   // Tell the camera how much of the screen the HUD and the panel cover, so
   // the player and buildings are never hidden underneath them. On wide
-  // screens: the clock row along the top and the location panel on the
-  // right (the Today list under the clock is handled by the map as a
+  // screens: the day HUD along the top and the location panel on the
+  // right (the Today list under it is handled by the map as a
   // `coverRef`). On phones the HUD spans the top and the panel is a bottom
   // sheet.
   const [hudRef, hudSize] = useElementSize();
-  const [clockRef, clockSize] = useElementSize();
+  const [dayHudRef, dayHudSize] = useElementSize();
   const [panelRef, panelSize] = useElementSize();
   // The Today panel: the camera keeps the player out from under it and the
   // edge arrows step around it (wide screens only; on phones it's part of
   // the HUD across the top).
   const todayElRef = useRef(null);
   const narrow = window.matchMedia(NARROW).matches;
-  const hudBottom = narrow ? hudSize.height : clockSize.height;
+  const hudBottom = narrow ? hudSize.height : dayHudSize.height;
   const insets = {
     top: hudBottom ? hudBottom + HUD_MARGIN : 0,
     right: !narrow && panelSize.width ? panelSize.width + HUD_MARGIN : 0,
@@ -349,7 +350,7 @@ export default function App() {
     document.querySelector(`.building[data-location="${id}"]`)?.focus({ preventScroll: true });
   };
 
-  // Doing an action closes the panel so the player sees the clock move and
+  // Doing an action closes the panel so the player sees the time slot move and
   // the stat bars change, then picks where to go next.
   // After the action, maybe a surprise event (rolled here, since the
   // reducer never uses randomness).
@@ -486,7 +487,7 @@ export default function App() {
         markedLocations={playing ? markedLocations : []}
         bark={bark}
         facingNpc={dialogue?.npc ?? null}
-        crowd={day ? crowdSize({ dayIndex: state.dayIndex, dayId: day.id, hour: state.hour, snow: weather.snow }) : 0}
+        crowd={day ? crowdSize({ dayIndex: state.dayIndex, dayId: day.id, slot: currentSlot(state), snow: weather.snow }) : 0}
         focusRequest={focusRequest}
         edgeTargets={edgeTargets}
         coverRef={narrow ? null : todayElRef}
@@ -509,23 +510,17 @@ export default function App() {
         <div className="hud" ref={hudRef}>
           <div className="hud__col">
             {day && (
-              <div ref={clockRef} className="hud__clock">
+              <div ref={dayHudRef} className="hud__day">
                 {savedAt > 0 && (
                   <p key={savedAt} className="saved-indicator" role="status">
                     Saved ✓
                   </p>
                 )}
-                <ClockHUD
-                  day={day}
-                  dayIndex={state.dayIndex}
-                  hour={state.hour}
-                  actionsLeft={state.actionsLeft}
-                  weather={weather}
-                >
-                  <div className="clock__buttons">
+                <DayHUD day={day} dayIndex={state.dayIndex} slot={state.slot} weather={weather}>
+                  <div className="day-hud__buttons">
                     <button
                       type="button"
-                      className="pixel-button pixel-button--quiet clock__end"
+                      className="pixel-button pixel-button--quiet day-hud__end"
                       onClick={handleCallItANight}
                       disabled={dayOver || examDue}
                     >
@@ -533,7 +528,7 @@ export default function App() {
                     </button>
                     <button
                       type="button"
-                      className="pixel-button pixel-button--quiet clock__menu"
+                      className="pixel-button pixel-button--quiet day-hud__menu"
                       onClick={() => setMenuOpen(true)}
                       disabled={!canOpenMenu && !openLocation}
                       aria-haspopup="dialog"
@@ -541,7 +536,7 @@ export default function App() {
                       Menu
                     </button>
                   </div>
-                </ClockHUD>
+                </DayHUD>
               </div>
             )}
             {showToday && (

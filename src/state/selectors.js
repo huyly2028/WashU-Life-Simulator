@@ -1,7 +1,6 @@
 import { STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
 import { LOCATIONS } from '../data/locations.js';
 import { CALENDAR } from '../data/calendar.js';
-import { BUILDINGS } from '../data/mapLayout.js';
 import { DAY_GOALS } from '../data/endings.js';
 import { todaysTalks } from './story.js';
 import { activeClub, isGreekMember, obligationsToday, orgActionsAt } from './orgs.js';
@@ -20,11 +19,10 @@ import {
   ENDING_LEGEND_MENTAL,
   ENDING_LEGEND_SMARTS_BELOW,
 } from '../data/rules.js';
+import { SLOTS } from '../data/slots.js';
 import {
-  DAY_END_HOUR,
-  EARLIEST_BEDTIME,
-  SLEEP_ENERGY_BASE,
-  SLEEP_ENERGY_LOST_PER_HOUR,
+  ACTIONS_PER_DAY,
+  SLEEP_ENERGY,
   NIGHTLY_DRAIN,
   TIRED_ENERGY_BELOW,
   WET_EXTRA_ENERGY,
@@ -67,8 +65,7 @@ export function actionsAt(state, locationId) {
 export function actionBlocker(state, action) {
   if (!isActionVisible(state, action)) return 'Not available';
   if (action.obligation && state.attended.includes(action.id)) return 'Done for today';
-  if (state.actionsLeft <= 0) return 'No actions left today';
-  if (state.hour + action.hours > DAY_END_HOUR) return 'Not enough time left today';
+  if (state.slot >= ACTIONS_PER_DAY) return 'No time left today';
   return null;
 }
 
@@ -122,27 +119,28 @@ export function locationActions(state, locationId, weather) {
   });
 }
 
-// The day is over once all actions are used, or when nothing anywhere the
-// player can go still fits before midnight.
-export function isDayOver(state) {
-  if (state.actionsLeft <= 0) return true;
-  return !BUILDINGS.filter((b) => isBuildingInteractive(state, b)).some((b) =>
-    locationActions(state, b.location).some((a) => a.available),
-  );
-}
+// 'morning' | 'afternoon' | 'evening' right now ('evening' once the day is
+// over, for the map's lighting).
+export const currentSlot = (state) => SLOTS[Math.min(state.slot, SLOTS.length - 1)];
 
-// What tonight's sleep will do: bedtime (in hours, 22 to 24) and the stat
-// changes. Later bedtimes restore less Energy, and every stat pays a small
-// nightly drain. Shown to the player before they sleep, then applied by
-// END_DAY, so preview and result can never disagree.
+// The day is over once all three time slots are used.
+export const isDayOver = (state) => state.slot >= ACTIONS_PER_DAY;
+
+/**
+ * What tonight's sleep will do: the kind of night and the stat changes.
+ * A late night (the day's last action was late) restores less Energy, an
+ * early night (ending with slots left) a little more; every stat pays a
+ * small nightly drain. Shown to the player before they sleep, then applied
+ * by END_DAY, so preview and result can never disagree.
+ *   { night: 'early' | 'normal' | 'late', effects }
+ */
 export function sleepOutcome(state) {
-  const bedtime = Math.max(state.hour, EARLIEST_BEDTIME);
-  const restored = SLEEP_ENERGY_BASE - (bedtime - EARLIEST_BEDTIME) * SLEEP_ENERGY_LOST_PER_HOUR;
+  const night = state.lateNight ? 'late' : state.slot < ACTIONS_PER_DAY ? 'early' : 'normal';
   return {
-    bedtime,
+    night,
     effects: {
       smarts: -NIGHTLY_DRAIN,
-      energy: Math.round(restored) - NIGHTLY_DRAIN,
+      energy: SLEEP_ENERGY[night] - NIGHTLY_DRAIN,
       mental: -NIGHTLY_DRAIN,
       physical: -NIGHTLY_DRAIN,
     },

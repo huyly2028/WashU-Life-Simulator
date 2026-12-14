@@ -155,14 +155,19 @@
 }
 
 /* Duration tag: a tiny dark pill with square corners. */
-.action-card__hours {
+/* Late actions: a gold pixel moon on a night-blue chip. */
+.action-card__late {
   flex: none;
-  padding: 1px 6px 2px;
-  background: var(--ink-900);
-  color: var(--cream-50);
-  font-family: var(--font-display);
-  font-size: var(--text-xs);
-  line-height: 1.1;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 22px;
+  background: var(--slate-700);
+  color: var(--gold-300);
+  border: var(--px) solid var(--ink-900);
+}
+.action-card__late svg {
+  display: block;
 }
 
 .action-card__text {

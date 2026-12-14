@@ -13,19 +13,18 @@ const PAUSE_MS = [1000, 3000];
 const FRAME_MS = 160; // a slower walk cycle to match the slower walk
 const WALK_CYCLE = [0, 1, 0, 2];
 
-// How many are out: about 10 to 14 by day, half after 8 PM, a handful on
+// How many are out: about 10 to 14 by day, half in the Evening, a handful on
 // break days and real snow days, more on event days.
 const BREAK_DAYS = new Set(['fall-break', 'thanksgiving', 'spring-break']);
 const EVENT_DAYS = new Set(['club-fair', 'thurtene', 'wild']);
-const NIGHT_FROM = 20; // 8 PM
 
-export function crowdSize({ dayIndex, dayId, hour, snow }) {
+export function crowdSize({ dayIndex, dayId, slot, snow }) {
   // 10..14, steady for the whole day (no dice needed: varies by day).
   let n = 10 + ((dayIndex * 7) % 5);
   if (EVENT_DAYS.has(dayId)) n = 18;
   if (BREAK_DAYS.has(dayId)) n = 3;
   if (snow) n = Math.min(n, 3);
-  if (hour >= NIGHT_FROM) n = Math.ceil(n / 2);
+  if (slot === 'evening') n = Math.ceil(n / 2);
   return n;
 }
 

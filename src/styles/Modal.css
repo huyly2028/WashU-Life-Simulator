@@ -12,7 +12,7 @@
 }
 
 /* A day that ends on its third action waits a beat so the player sees the
-   stat bars and clock move before the card covers the map. */
+   stat bars and time slots move before the card covers the map. */
 .modal-backdrop--delayed {
   animation-delay: 500ms;
 }
