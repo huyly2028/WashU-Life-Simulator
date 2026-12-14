@@ -4,6 +4,7 @@
 
 import { ENCOUNTERS as STORY_ENCOUNTERS } from '../data/encounters.js';
 import { STAT_EVENTS } from '../data/statEvents.js';
+import { ORG_EVENTS } from '../data/orgEvents.js';
 import { NPCS } from '../data/npcs.js';
 import { CALENDAR } from '../data/calendar.js';
 import { activeClub, addStanding, isGreekMember, standingIn } from './orgs.js';
@@ -22,10 +23,11 @@ import {
   RANDOM_POOL_CHANCE,
 } from '../data/rules.js';
 
-// The story's encounters, then the stat-interaction events (burnout, sick),
-// which work the same way. Stat events come last so on a bad morning the
-// story's start-of-day talks play before the day is lost.
-const ENCOUNTERS = [...STORY_ENCOUNTERS, ...STAT_EVENTS];
+// The story's encounters, then club/chapter warnings (standing at 0), then
+// the stat-interaction events (burnout, sick), which all work the same way.
+// Stat events come last so on a bad morning the story's start-of-day talks
+// play before the day is lost.
+const ENCOUNTERS = [...STORY_ENCOUNTERS, ...ORG_EVENTS, ...STAT_EVENTS];
 export const ENCOUNTER_BY_ID = Object.fromEntries(ENCOUNTERS.map((e) => [e.id, e]));
 
 const clamp = (v, min, max) => Math.min(max, Math.max(min, v));
@@ -114,6 +116,9 @@ const TRIGGERS = {
   // Stat interactions (data/statEvents.js).
   burnout: (state) => state.stats.mental < BURNOUT_MENTAL_BELOW,
   sick: (state) => state.stats.physical < SICK_PHYSICAL_BELOW,
+  // Club or chapter standing at 0 (data/orgEvents.js); each event's own
+  // requires names the org and the standing.
+  standingZero: () => true,
 };
 
 // ---- When encounters happen ----------------------------------------------
