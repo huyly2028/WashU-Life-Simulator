@@ -1,6 +1,7 @@
-import { useRef } from 'react';
+import { useRef, useState } from 'react';
 import { CALENDAR } from '../data/calendar.js';
 import { formatClock, formatDate } from '../format.js';
+import { windDownLine } from '../data/windDown.js';
 import useFocusTrap from '../hooks/useFocusTrap.js';
 import EffectChips from './EffectChips.jsx';
 import '../styles/Modal.css';
@@ -8,7 +9,8 @@ import '../styles/Modal.css';
 /**
  * "Lights out" card at the end of a day. Shows bedtime and what sleep and
  * the nightly drain will do (effects up front, like actions), plus which
- * day is next (its flavor line is on the DayTransition card).
+ * day is next (its flavor line is on the DayTransition card). The wind-down
+ * line (data/windDown.js) depends on bedtime and is picked once per card.
  *
  * Props:
  *   outcome     selectors.sleepOutcome(state): { bedtime, effects }
@@ -24,6 +26,8 @@ export default function EndOfDay({ outcome, dayIndex, early, onSleep, onCancel }
   // to Your Room, where the player wakes up.
   useFocusTrap(ref, { onEscape: early ? onCancel : undefined, restoreFocus: early });
   const tomorrow = CALENDAR[dayIndex + 1];
+  // Picked when the card opens, so it doesn't change on every re-render.
+  const [line] = useState(() => windDownLine(outcome.bedtime));
 
   return (
     <div className={`modal-backdrop${early ? '' : ' modal-backdrop--delayed'}`}>
@@ -32,7 +36,7 @@ export default function EndOfDay({ outcome, dayIndex, early, onSleep, onCancel }
         <h2 id="end-of-day-title" className="modal__title">
           Lights out at {formatClock(outcome.bedtime)}
         </h2>
-        <p className="modal__text">[Placeholder: a line about winding down]</p>
+        <p className="modal__text">{line}</p>
 
         <div className="modal__section">
           <h3 className="modal__label">Overnight</h3>
