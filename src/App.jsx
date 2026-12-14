@@ -142,12 +142,17 @@ export default function App() {
   const [weatherByDate, setWeatherByDate] = useState(null);
   useEffect(() => {
     const ctrl = new AbortController();
-    fetchYearWeather(ctrl.signal).then(setWeatherByDate);
+    // An aborted request (unmount) resolves to {} too; don't let it count
+    // as "offline".
+    fetchYearWeather(ctrl.signal).then((w) => ctrl.signal.aborted || setWeatherByDate(w));
     return () => ctrl.abort();
   }, []);
 
   const day = currentDay(state); // null after the last day of the year
   const weather = describeWeather(day && weatherByDate?.[day.date]);
+  // 'loading' until the request settles; 'offline' if it failed (an empty
+  // result); 'ok' otherwise, even if this one date has no record.
+  const weatherStatus = weatherByDate === null ? 'loading' : Object.keys(weatherByDate).length ? 'ok' : 'offline';
   // The day transition card shows once at the start of each day (including
   // the first, and after loading). Not saved.
   const [cardSeenFor, setCardSeenFor] = useState(-1);
@@ -547,7 +552,7 @@ export default function App() {
                     Saved ✓
                   </p>
                 )}
-                <DayHUD day={day} dayIndex={state.dayIndex} slot={state.slot} weather={weather}>
+                <DayHUD day={day} dayIndex={state.dayIndex} slot={state.slot} weather={weather} weatherStatus={weatherStatus}>
                   <div className="day-hud__buttons">
                     <button
                       type="button"
@@ -645,7 +650,8 @@ export default function App() {
           key={state.dayIndex}
           day={day}
           dayIndex={state.dayIndex}
-          weather={weatherByDate === null ? null : weather}
+          weather={weather}
+          weatherStatus={weatherStatus}
           perks={perksToday(state)}
           onStart={handleStartDay}
         />

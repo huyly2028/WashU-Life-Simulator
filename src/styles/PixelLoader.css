@@ -1,0 +1,46 @@
+/* Three square blocks that light up one after another (steps, no easing,
+   so it reads as pixel animation rather than a smooth pulse). */
+.pixel-loader {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+.pixel-loader__blocks {
+  display: inline-flex;
+  gap: 4px;
+}
+.pixel-loader__blocks span {
+  width: 8px;
+  height: 8px;
+  background: var(--cream-300);
+  border: var(--px) solid var(--ink-900);
+  animation: pixel-loader 0.9s steps(1) infinite;
+}
+.pixel-loader__blocks span:nth-child(2) {
+  animation-delay: 0.3s;
+}
+.pixel-loader__blocks span:nth-child(3) {
+  animation-delay: 0.6s;
+}
+@keyframes pixel-loader {
+  0% {
+    background: var(--gold-500);
+  }
+  33% {
+    background: var(--cream-300);
+  }
+}
+.pixel-loader--small .pixel-loader__blocks span {
+  width: 6px;
+  height: 6px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pixel-loader__blocks span {
+    animation: none;
+    background: var(--gold-500);
+  }
+}

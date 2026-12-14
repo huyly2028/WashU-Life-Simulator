@@ -1,6 +1,7 @@
 import { SLOTS, SLOT_LABELS } from '../data/slots.js';
 import { CALENDAR } from '../data/calendar.js';
 import { formatDate } from '../format.js';
+import PixelLoader from './PixelLoader.jsx';
 import { asset } from '../assets.js';
 import '../styles/DayHUD.css';
 
@@ -15,8 +16,9 @@ import '../styles/DayHUD.css';
  *   dayIndex  its index (for "Day 3 of 24")
  *   slot      state.slot: time slots used today (0..3)
  *   weather   api/weather.js describeWeather
+ *   weatherStatus  'loading' | 'ok' | 'offline'
  */
-export default function DayHUD({ day, dayIndex, slot, weather, children }) {
+export default function DayHUD({ day, dayIndex, slot, weather, weatherStatus, children }) {
   const now = SLOTS[slot];
   return (
     <section className="panel day-hud" aria-label="Today">
@@ -26,11 +28,20 @@ export default function DayHUD({ day, dayIndex, slot, weather, children }) {
       <h2 className="day-hud__day">{day.name}</h2>
       <div className="day-hud__date-row">
         <p className="day-hud__date">{formatDate(day.date)}</p>
-        {weather?.known && (
+        {weatherStatus === 'loading' ? (
+          <PixelLoader small label="Weather" />
+        ) : weather.known ? (
           <p className="day-hud__weather" title="Real St. Louis weather on this date">
             <img src={asset(`icons/${weather.icon}.png`)} alt="" width="32" height="32" />
             <span>
               {weather.tempMax}°F <span className="visually-hidden">{weather.label}, real St. Louis weather</span>
+            </span>
+          </p>
+        ) : (
+          <p className="day-hud__weather day-hud__weather--none" title="Real weather unavailable: playing as a mild day">
+            <img src={asset('icons/weather_cloud.png')} alt="" width="32" height="32" />
+            <span>
+              Mild <span className="visually-hidden">day, real weather unavailable</span>
             </span>
           </p>
         )}

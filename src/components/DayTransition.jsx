@@ -3,6 +3,7 @@ import { CALENDAR } from '../data/calendar.js';
 import { formatDate } from '../format.js';
 import { asset } from '../assets.js';
 import useFocusTrap from '../hooks/useFocusTrap.js';
+import PixelLoader from './PixelLoader.jsx';
 import EffectChips from './EffectChips.jsx';
 import '../styles/Modal.css';
 import '../styles/DayTransition.css';
@@ -15,12 +16,13 @@ import '../styles/DayTransition.css';
  * Props:
  *   day        today's calendar entry
  *   dayIndex   its index (for "Day 6 of 24")
- *   weather    describeWeather() for today, or null while it's loading
+ *   weather        describeWeather() for today (neutral until it loads)
+ *   weatherStatus  'loading' | 'ok' | 'offline' (the request failed)
  *   perks      orgs.perksToday(state): high-standing bonuses added this
  *              morning, [{ org, name, effects }]
  *   onStart    close the card and start the day (button, Enter, Escape)
  */
-export default function DayTransition({ day, dayIndex, weather, perks = [], onStart }) {
+export default function DayTransition({ day, dayIndex, weather, weatherStatus, perks = [], onStart }) {
   const ref = useRef(null);
   useFocusTrap(ref, { onEscape: onStart, restoreFocus: false });
   const year = day.date.slice(0, 4);
@@ -40,9 +42,9 @@ export default function DayTransition({ day, dayIndex, weather, perks = [], onSt
 
         <p className="day-card__flavor">{day.flavor}</p>
 
-        <div className="day-card__weather">
-          {weather === null ? (
-            <p className="day-card__weather-text">Checking the sky…</p>
+        <div className={`day-card__weather${weather.known || weatherStatus === 'loading' ? '' : ' day-card__weather--none'}`} aria-live="polite">
+          {weatherStatus === 'loading' ? (
+            <PixelLoader label="Checking the real St. Louis sky…" />
           ) : weather.known ? (
             <>
               <img src={asset(`icons/${weather.icon}.png`)} alt="" width="32" height="32" />
@@ -54,7 +56,17 @@ export default function DayTransition({ day, dayIndex, weather, perks = [], onSt
               </p>
             </>
           ) : (
-            <p className="day-card__weather-text">Weather unavailable right now.</p>
+            <>
+              <img src={asset('icons/weather_cloud.png')} alt="" width="32" height="32" />
+              <p className="day-card__weather-text">
+                <strong>A mild, ordinary day</strong>
+                <span>
+                  {weatherStatus === 'offline'
+                    ? "Open-Meteo didn't answer, so today's real weather is off. Everything else plays the same."
+                    : 'No weather record for this date, so it plays as a mild day.'}
+                </span>
+              </p>
+            </>
           )}
         </div>
 

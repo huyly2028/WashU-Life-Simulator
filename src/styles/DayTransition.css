@@ -26,9 +26,21 @@
   background: var(--surface-sunken);
   border: var(--px) solid var(--cream-300);
 }
+.day-card__weather {
+  min-height: 52px;
+}
 .day-card__weather img {
   flex: none;
   image-rendering: pixelated;
+}
+/* No real weather: a muted cloud and a dashed edge, so it reads as a
+   placeholder rather than a forecast. */
+.day-card__weather--none {
+  border-style: dashed;
+  border-color: var(--ink-500);
+}
+.day-card__weather--none img {
+  opacity: 0.55;
 }
 
 .day-card__weather-text {

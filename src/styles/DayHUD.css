@@ -44,6 +44,9 @@
 .day-hud__weather img {
   display: block;
 }
+.day-hud__weather--none img {
+  opacity: 0.55;
+}
 
 /* Morning · Afternoon · Evening: three joined pixel steps. Done ones get a
    check and fade back; the current one is gold and sits a pixel higher. */

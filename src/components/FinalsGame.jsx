@@ -7,6 +7,7 @@ import {
   FINAL_SMARTS_PER_HINT,
 } from '../data/rules.js';
 import useFocusTrap from '../hooks/useFocusTrap.js';
+import PixelLoader from './PixelLoader.jsx';
 import '../styles/Modal.css';
 import '../styles/DialogueModal.css'; // the number-key badge (.dialogue__key)
 import '../styles/FinalsGame.css';
@@ -182,13 +183,15 @@ export default function FinalsGame({ semester, stats, onDone }) {
               </li>
               <li>Your score counts toward your {term.toLowerCase()} GPA.</li>
             </ul>
-            <p className="finals__source">
-              {exam === null
-                ? 'Loading questions…'
-                : exam.source === 'api'
-                  ? 'Questions from Open Trivia DB.'
-                  : "Open Trivia DB couldn't be reached, so these come from the offline question bank."}
-            </p>
+            <div className={`finals__source${exam?.source === 'fallback' ? ' finals__source--offline' : ''}`} aria-live="polite">
+              {exam === null ? (
+                <PixelLoader label="Fetching questions from Open Trivia DB…" />
+              ) : exam.source === 'api' ? (
+                'Questions from Open Trivia DB.'
+              ) : (
+                "Open Trivia DB didn't answer, so this exam comes from the offline question bank. Same rules, same GPA."
+              )}
+            </div>
             <div className="modal__actions">
               <button type="button" className="pixel-button pixel-button--quiet" onClick={skip}>
                 Just take the exam
