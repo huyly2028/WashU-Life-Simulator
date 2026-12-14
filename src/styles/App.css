@@ -5,13 +5,19 @@
   overflow: hidden;
 }
 
+/* Top-left HUD: the day and the stats side by side (same height), the
+   Today list under the day. */
 .hud {
   position: absolute;
   top: var(--space-3);
   left: var(--space-3);
   z-index: 10;
-  display: flex;
-  align-items: flex-start;
+  display: grid;
+  grid-template-columns: 292px 260px;
+  grid-template-areas:
+    'day stats'
+    'today .';
+  align-items: stretch;
   gap: var(--space-3);
   pointer-events: none; /* clicks fall through to the map... */
 }
@@ -19,47 +25,54 @@
   pointer-events: auto; /* ...except on the cards themselves */
 }
 
-.hud > * {
-  width: 250px;
-}
-
 .hud__card {
   padding: var(--space-3);
 }
 
-/* The day HUD's wrapper holds the "Saved ✓" badge in its corner. */
-.hud__day {
-  position: relative;
+/* The day and the Today list are placed on the grid directly. */
+.hud__col {
+  display: contents;
 }
 
-/* Clock with the Today list under it. */
-.hud__col {
+/* The day HUD's wrapper holds the "Saved ✓" tab on its top edge. */
+.hud__day {
+  grid-area: day;
+  position: relative;
+  display: flex;
+}
+.hud__day > .day-hud {
+  flex: 1;
+}
+
+.hud__stats {
+  grid-area: stats;
   display: flex;
   flex-direction: column;
-  gap: var(--space-3);
+  justify-content: center;
+}
+
+.hud__today {
+  grid-area: today;
+  align-self: start;
 }
 
 @media (max-width: 720px) {
+  /* Phones: day HUD, stats, then Today, all full width. */
   .hud {
     top: var(--space-2);
     left: var(--space-2);
     right: var(--space-2);
+    display: flex;
     flex-direction: column;
     align-items: stretch;
     gap: var(--space-2);
   }
-  .hud > * {
-    width: auto;
-  }
   .hud__card {
     padding: var(--space-2);
   }
-  /* Phones: day HUD, stats, then Today, all full width. */
-  .hud__col {
-    display: contents;
-  }
   .hud__today {
     order: 3;
+    align-self: stretch;
   }
   .hud .stat-bars {
     grid-template-columns: 1fr 1fr;

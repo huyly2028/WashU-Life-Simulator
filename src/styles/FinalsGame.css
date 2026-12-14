@@ -161,8 +161,15 @@
   box-shadow: inset var(--px) var(--px) 0 var(--gold-300);
 }
 
+/* Touch screens have no number keys: drop the hint, keep the button right. */
 @media (hover: none) and (pointer: coarse) {
   .finals__keys {
-    visibility: hidden;
+    display: none;
   }
+  .finals__footer {
+    justify-content: flex-end;
+  }
+}
+.finals__footer .pixel-button {
+  white-space: nowrap;
 }

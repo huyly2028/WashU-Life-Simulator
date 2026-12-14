@@ -6,6 +6,22 @@
  * (noted next to each), so panels and buttons look like they belong to
  * the same world as the map.
  */
+/*
+ * Pixelify Sans draws some digits in a stylized way ("5" reads as "S",
+ * "2" as "8"), and numbers matter here (stats, effects, dates, GPA). So
+ * digits in the display font come from VT323 instead: this face covers
+ * only 0-9 (unicode-range) and is listed first in --font-display, scaled
+ * to Pixelify's cap height. Same font file the page already loads.
+ */
+@font-face {
+  font-family: 'Pixel Digits';
+  src: url(https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2isfFJXUdVNF.woff2) format('woff2');
+  unicode-range: U+0030-0039;
+  size-adjust: 135%;
+  font-weight: 100 900;
+  font-display: swap;
+}
+
 :root {
   /* Brand */
   --red-900: #702a24; /* dark brick (building shadows) */
@@ -64,7 +80,7 @@
   --shadow-hard: 0 calc(var(--px) * 2) 0 rgba(42, 28, 30, 0.35);
 
   /* Typography: pixel font for headings, labels, HUD; VT323 for reading */
-  --font-display: 'Pixelify Sans', 'Courier New', monospace;
+  --font-display: 'Pixel Digits', 'Pixelify Sans', 'Courier New', monospace;
   --font-body: 'VT323', 'Courier New', monospace;
   --text-xs: 0.875rem;
   --text-sm: 1rem;

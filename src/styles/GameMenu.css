@@ -61,19 +61,30 @@
   color: var(--text-muted);
 }
 
-/* "Saved ✓" in the corner of the day HUD after each autosave. */
+/* "Saved ✓" after each autosave: a little tab sitting on the day HUD's top
+   edge, so it never covers its text. */
 .saved-indicator {
   position: absolute;
-  top: var(--space-2);
-  right: var(--space-2);
+  top: -11px;
+  right: var(--space-3);
+  z-index: 1;
   margin: 0;
   padding: 1px 6px 2px;
+  border: var(--px) solid var(--ink-900);
   background: var(--green-700);
   color: var(--cream-50);
   font-family: var(--font-display);
   font-size: var(--text-xs);
   pointer-events: none;
   animation: saved-flash 1600ms var(--ease-out) both;
+}
+/* Phones: the HUD touches the top of the screen, so the tab sits inside
+   the corner instead (that row only has the day count on the left). */
+@media (max-width: 720px) {
+  .saved-indicator {
+    top: var(--space-1);
+    right: var(--space-2);
+  }
 }
 @keyframes saved-flash {
   0% {

@@ -582,7 +582,7 @@ export default function App() {
               </div>
             )}
           </div>
-          <section className="panel hud__card" aria-label="Your stats">
+          <section className="panel hud__card hud__stats" aria-label="Your stats">
             <StatBars stats={state.stats} />
           </section>
         </div>

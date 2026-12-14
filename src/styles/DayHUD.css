@@ -58,10 +58,11 @@
   gap: var(--px);
 }
 .day-hud__slot {
+  position: relative;
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 3px;
+  min-width: 0;
   min-height: 28px;
   padding: 0 var(--space-1);
   font-family: var(--font-display);
@@ -75,6 +76,7 @@
     color var(--dur-med) var(--ease-out);
 }
 .day-hud__slot.is-done {
+  padding-left: 16px;
   background: var(--cream-300);
   color: var(--ink-700);
   box-shadow: inset var(--px) var(--px) 0 rgba(42, 28, 30, 0.15);
@@ -82,14 +84,19 @@
 .day-hud__slot.is-now {
   background: var(--gold-500);
   color: var(--ink-900);
-  font-weight: 600;
   box-shadow:
     inset var(--px) var(--px) 0 var(--gold-300),
     inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--gold-700);
 }
+/* The check sits in the cell's left edge, so it never widens the label. */
 .day-hud__check {
+  position: absolute;
+  left: 4px;
+  top: 50%;
+  transform: translateY(-50%);
   color: var(--green-700);
   font-weight: 700;
+  line-height: 1;
 }
 .day-hud__check:empty {
   display: none;
