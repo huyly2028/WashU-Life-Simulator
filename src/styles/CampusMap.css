@@ -428,7 +428,11 @@
   place-items: center;
   background: var(--cream-50);
   border: var(--px) solid var(--ink-900);
-  box-shadow: var(--shadow-hard);
+  /* A gold ring, like the "!" bubbles, so it stands out from the map. */
+  box-shadow:
+    0 0 0 2px var(--gold-500),
+    0 0 0 3px var(--ink-900),
+    var(--shadow-hard);
   animation: edge-arrow-bob 1s steps(2, end) infinite;
 }
 .edge-arrow[style*='translate'] {
@@ -443,19 +447,30 @@
   font-size: var(--text-lg);
   color: var(--red-700);
 }
-/* The tip: a small triangle on the side facing the target. */
+/* The tip: a gold pointer with a charcoal outline on the side facing the
+   target. It turns around the box's center (its left edge sits there) and
+   starts 24px out, so even on a diagonal it clears the box's corner. */
 .edge-arrow__tip {
   position: absolute;
   top: 50%;
   left: 50%;
-  width: 0;
-  height: 0;
-  margin: -7px 0 0 -6px;
-  border-top: 7px solid transparent;
-  border-bottom: 7px solid transparent;
-  border-left: 10px solid var(--ink-900);
-  transform: rotate(var(--angle, 0rad)) translateX(26px);
-  transform-origin: 6px 7px;
+  width: 16px;
+  height: 20px;
+  margin-top: -10px;
+  transform: rotate(var(--angle, 0rad)) translateX(24px);
+  transform-origin: 0 50%;
+}
+.edge-arrow__tip::before,
+.edge-arrow__tip::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  clip-path: polygon(0 0, 100% 50%, 0 100%);
+  background: var(--ink-900);
+}
+.edge-arrow__tip::after {
+  inset: 4px 5px 4px 0;
+  background: var(--gold-500);
 }
 @keyframes edge-arrow-bob {
   50% {
