@@ -5,6 +5,7 @@ import {
   ROMANCE_SPRING_MENTAL,
   STANDING_START,
   OBLIGATION_SKIP_STANDING,
+  FINAL_EXAM_HOURS,
 } from '../data/rules.js';
 import { CALENDAR } from '../data/calendar.js';
 import { actionBlocker, actionEffects, actionsAt, completesGoal, dailyGoal, sleepOutcome } from './selectors.js';
@@ -51,6 +52,8 @@ export function createInitialState() {
     goalDone: false, // today's daily goal (DAY_GOALS) is done; reset each morning
     attended: [], // ids of today's required club/chapter events attended; reset each morning
     oncePer: {}, // encounter id -> semester it last played (oncePer: 'semester')
+    // Final exam scores by semester: { correct, total, skipped } once taken.
+    finals: { fall: null, spring: null },
     firedEvents: [], // surprise event ids that have happened (each fires once)
     eventDay: -1, // dayIndex of the last surprise event (max one per day)
   };
@@ -162,6 +165,21 @@ export function gameReducer(state, action) {
       if (!choice || !canFireEvent(state, event, action.location, action.weather)) return state;
       const next = applyChoiceToStory({ ...state, stats: applyEffects(state.stats, choice.effects) }, null, choice);
       return { ...next, firedEvents: [...state.firedEvents, event.id], eventDay: state.dayIndex };
+    }
+
+    // The final exam on a finals day (calendar `exam`): the quiz's score
+    // (or the auto-resolved one, if skipped) feeds this semester's GPA. It
+    // takes the morning and one of the day's actions. Only once.
+    case 'FINISH_FINAL': {
+      const day = CALENDAR[state.dayIndex];
+      if (!day?.exam || state.finals[day.semester]) return state;
+      const { correct, total, skipped } = action;
+      return {
+        ...state,
+        finals: { ...state.finals, [day.semester]: { correct, total, skipped: Boolean(skipped) } },
+        hour: state.hour + FINAL_EXAM_HOURS,
+        actionsLeft: Math.max(0, state.actionsLeft - 1),
+      };
     }
 
     case 'APPLY_EFFECTS':

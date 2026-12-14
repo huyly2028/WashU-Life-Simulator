@@ -1,0 +1,166 @@
+/* The final exam: a wider modal with a timer bar and four answers. */
+.finals-backdrop {
+  background: rgba(28, 20, 22, 0.72);
+}
+
+.finals {
+  width: min(560px, 100%);
+}
+
+.finals__rules {
+  margin: var(--space-3) 0 0;
+  padding-left: var(--space-4);
+  font-size: var(--text-md);
+  line-height: 1.2;
+}
+.finals__rules li + li {
+  margin-top: var(--space-2);
+}
+.finals__rules strong {
+  color: var(--green-700);
+}
+
+.finals__source {
+  margin: var(--space-4) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+.finals__progress {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-1);
+}
+.finals__count {
+  font-size: var(--text-lg);
+  color: var(--accent);
+}
+.finals__category {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+  text-align: right;
+}
+
+/* Time left: a chunky bar that drains from the right and turns red. */
+.finals__timer {
+  height: 12px;
+  margin-top: var(--space-2);
+  padding: var(--px);
+  background: var(--stat-track);
+  border: var(--px) solid var(--ink-900);
+}
+.finals__timer span {
+  display: block;
+  height: 100%;
+  background: var(--stat-good);
+  transform-origin: left;
+  transition:
+    transform 100ms linear,
+    background-color var(--dur-med);
+}
+.finals__timer.is-low span {
+  background: var(--stat-low);
+}
+
+.finals__question {
+  margin: var(--space-4) 0 0;
+  font-size: var(--text-lg);
+  line-height: 1.15;
+}
+
+.finals__answers {
+  display: grid;
+  gap: var(--space-2);
+  margin: var(--space-4) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+/* Same look as dialogue responses, plus right / wrong / ruled-out states. */
+.finals__answer {
+  display: flex;
+  align-items: baseline;
+  gap: var(--space-3);
+  width: 100%;
+  padding: var(--space-2) var(--space-3);
+  text-align: left;
+  font-size: var(--text-md);
+  line-height: 1.15;
+  background: var(--surface);
+  border: var(--px) solid var(--ink-900);
+  box-shadow: var(--panel-bevel), 0 var(--px) 0 var(--ink-900);
+  cursor: pointer;
+  transition:
+    background-color var(--dur-fast) var(--ease-out),
+    transform var(--dur-fast) var(--ease-out),
+    opacity var(--dur-fast) var(--ease-out);
+}
+.finals__answer:hover:not(:disabled) {
+  background: var(--cream-100);
+  transform: translateX(var(--px));
+}
+.finals__answer:disabled {
+  cursor: default;
+}
+.finals__answer.is-out {
+  opacity: 0.45;
+  text-decoration: line-through;
+  text-decoration-thickness: var(--px);
+}
+.finals__answer.is-correct {
+  background: var(--green-300);
+  opacity: 1;
+}
+.finals__answer.is-wrong {
+  background: #e8a49a;
+}
+.finals__answer.is-dim {
+  opacity: 0.5;
+}
+
+.finals__feedback {
+  min-height: 1.4em;
+  margin: var(--space-3) 0 0;
+  font-family: var(--font-display);
+  font-size: var(--text-sm);
+}
+
+.finals__footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-3);
+  margin-top: var(--space-3);
+}
+.finals__keys {
+  font-family: var(--font-display);
+  font-size: var(--text-xs);
+  color: var(--text-muted);
+}
+
+/* The result: one pip per question. */
+.finals__score {
+  display: flex;
+  gap: var(--space-2);
+  margin: var(--space-3) 0 0;
+}
+.finals__score span {
+  width: 20px;
+  height: 20px;
+  background: var(--stat-track);
+  border: var(--px) solid var(--ink-900);
+}
+.finals__score span.is-on {
+  background: var(--gold-500);
+  box-shadow: inset var(--px) var(--px) 0 var(--gold-300);
+}
+
+@media (hover: none) and (pointer: coarse) {
+  .finals__keys {
+    visibility: hidden;
+  }
+}

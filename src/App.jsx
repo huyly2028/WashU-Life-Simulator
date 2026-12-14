@@ -42,6 +42,7 @@ import DialogueModal from './components/DialogueModal.jsx';
 import ActionResult from './components/ActionResult.jsx';
 import DayTransition from './components/DayTransition.jsx';
 import TodayPanel from './components/TodayPanel.jsx';
+import FinalsGame from './components/FinalsGame.jsx';
 import useElementSize from './hooks/useElementSize.js';
 import './styles/App.css';
 
@@ -118,13 +119,16 @@ export default function App() {
   // the first, and after loading). Not saved.
   const [cardSeenFor, setCardSeenFor] = useState(-1);
   const showDayCard = day !== null && cardSeenFor !== state.dayIndex;
-  const dayOver = day !== null && isDayOver(state);
+  // Finals days: the exam opens right after the day card, before anything
+  // else, until it's taken.
+  const examDue = Boolean(day?.exam) && !showDayCard && !state.finals[day.semester];
+  const dayOver = day !== null && !examDue && isDayOver(state);
   const interactiveIds = BUILDINGS.filter((b) => isBuildingInteractive(state, b)).map((b) => b.id);
 
   // Start-of-day encounters open by themselves, one after another. Held in
   // `dialogue` once open, so the modal stays on its reply after the choice
   // takes it off the queue.
-  const morning = day && !showDayCard && !dialogue && !openLocation ? nextMorningEncounter(state) : null;
+  const morning = day && !showDayCard && !examDue && !dialogue && !openLocation ? nextMorningEncounter(state) : null;
   useEffect(() => {
     if (morning) setDialogue({ id: morning.id, enter: null });
   }, [morning]);
@@ -176,7 +180,7 @@ export default function App() {
   // Derived from game state (selectTodayList). Hidden whenever something
   // covers the map: modals, the day card, the end-of-day card, the ending.
   const today = day ? selectTodayList(state) : null;
-  const showToday = Boolean(today) && !dialogue && !showDayCard && !dayOver && !endingEarly;
+  const showToday = Boolean(today) && !dialogue && !showDayCard && !examDue && !dayOver && !endingEarly;
   // Collapsed or not, remembered for this browser session only (phones
   // start collapsed so the map has room).
   const [todayCollapsed, setTodayCollapsed] = useState(() => {
@@ -380,7 +384,7 @@ export default function App() {
         location={state.location}
         spawnKey={state.dayIndex}
         interactiveIds={interactiveIds}
-        controlsEnabled={!openLocation && !dialogue && !dayOver && !endingEarly && !showDayCard && day !== null}
+        controlsEnabled={!openLocation && !dialogue && !dayOver && !endingEarly && !showDayCard && !examDue && day !== null}
         insets={insets}
         npcs={npcsOnMap}
         markedLocations={markedLocations}
@@ -411,7 +415,7 @@ export default function App() {
                   type="button"
                   className="pixel-button pixel-button--quiet clock__end"
                   onClick={handleCallItANight}
-                  disabled={dayOver}
+                  disabled={dayOver || examDue}
                 >
                   Call it a night
                 </button>
@@ -484,6 +488,15 @@ export default function App() {
           weather={weatherByDate === null ? null : weather}
           perks={perksToday(state)}
           onStart={handleStartDay}
+        />
+      )}
+
+      {examDue && (
+        <FinalsGame
+          key={state.dayIndex}
+          semester={day.semester}
+          stats={state.stats}
+          onDone={(score) => dispatch({ type: 'FINISH_FINAL', ...score })}
         />
       )}
 

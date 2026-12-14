@@ -4,7 +4,8 @@
 //
 // Ids must match the ones the dialogue data uses (encounters.js `day`,
 // endings.js DAY_FLAVOR). Each day's transition-card line comes from
-// DAY_FLAVOR and is attached here as `flavor`.
+// DAY_FLAVOR and is attached here as `flavor`. `exam: true` marks the two
+// finals days: the final exam (FinalsGame) opens after the day card.
 
 import { DAY_FLAVOR } from './endings.js';
 
@@ -21,7 +22,7 @@ const DAYS = [
   { id: 'second-midterm', name: 'Second Midterm', semester: 'fall', date: '2025-11-12' },
   { id: 'thanksgiving', name: 'Thanksgiving Break', semester: 'fall', date: '2025-11-26' },
   { id: 'last-day-classes', name: 'Last Day of Classes', semester: 'fall', date: '2025-12-05' },
-  { id: 'fall-finals', name: 'Fall Finals', semester: 'fall', date: '2025-12-10' },
+  { id: 'fall-finals', name: 'Fall Finals', semester: 'fall', date: '2025-12-10', exam: true },
   { id: 'last-final', name: 'Last Final', semester: 'fall', date: '2025-12-16' },
 
   // Spring
@@ -34,7 +35,7 @@ const DAYS = [
   { id: 'spring-break', name: 'Spring Break', semester: 'spring', date: '2026-03-09' },
   { id: 'thurtene', name: 'Thurtene', semester: 'spring', date: '2026-04-11' },
   { id: 'wild', name: 'WILD', semester: 'spring', date: '2026-04-24' },
-  { id: 'spring-finals', name: 'Spring Finals', semester: 'spring', date: '2026-05-05' },
+  { id: 'spring-finals', name: 'Spring Finals', semester: 'spring', date: '2026-05-05', exam: true },
   { id: 'last-day', name: 'Last Day of Freshman Year', semester: 'spring', date: '2026-05-12' },
 ];
 

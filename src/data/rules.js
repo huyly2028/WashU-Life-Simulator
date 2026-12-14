@@ -69,3 +69,12 @@ export const ENDING_BALANCED_MIN = 60; // every stat at least this: Balanced
 export const ENDING_DEANS_SMARTS = 80; // Dean's List
 export const ENDING_LEGEND_MENTAL = 70; // Social Legend: high Mental Health...
 export const ENDING_LEGEND_SMARTS_BELOW = 60; // ...and Smarts below this
+
+// Finals (the quiz on exam days, components/FinalsGame.jsx). More Energy
+// means more time per question; more Smarts crosses out a wrong answer on
+// more questions. Skipping ("Just take the exam") scores from Smarts.
+export const FINAL_QUESTIONS = 5;
+export const FINAL_SECONDS_BASE = 8; // seconds per question at 0 Energy...
+export const FINAL_SECONDS_PER_ENERGY = 0.12; // ...plus this per point of Energy (60 -> 15 s)
+export const FINAL_SMARTS_PER_HINT = 25; // one question with a wrong answer crossed out per this much Smarts
+export const FINAL_EXAM_HOURS = 3; // the exam takes the morning and one of the day's actions
