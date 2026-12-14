@@ -18,6 +18,19 @@
 //   ?day=first-day&random=none   Poppy at Sumers and Prof. Hargrove at Olin
 //                                (Luke at Bear's Den is on screen: no arrow)
 //
+// Phase 4:
+//   ?day=halloween&club=premed:5         club obligation day (required event at the DUC)
+//   ?day=spring-midterm&club=premed:5&greek=sorority:member
+//                                        club and chapter obligations on the same day
+//   ?day=halloween&club=premed:2         skip the event, sleep: standing 0, warning next morning
+//   ?day=regular-fall&club=engineering:8 high-standing perk on the next day card
+//   ?day=fall-finals                     the finals quiz
+//   ?day=last-final&rel=professor:6      sleep for the fall report card (+0.1 from the professor)
+//   ?day=bid-day&greek=frat:5            accept the bid: the Chapter House unlocks
+//   ?day=last-day                        sleep for the spring report, then the ending
+// Testing URLs skip the title screen but still autosave, so they replace
+// the saved year.
+//
 // Example: ?day=bid-day&greek=sorority:4
 
 import { CALENDAR } from '../data/calendar.js';

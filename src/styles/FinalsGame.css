@@ -29,12 +29,14 @@
 
 .finals__progress {
   display: flex;
+  flex-wrap: wrap;
   align-items: baseline;
   justify-content: space-between;
   gap: var(--space-3);
   margin-top: var(--space-1);
 }
 .finals__count {
+  white-space: nowrap;
   font-size: var(--text-lg);
   color: var(--accent);
 }
