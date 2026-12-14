@@ -1,6 +1,59 @@
-/* Ending screen: wider than the other modals to fit the epilogue list. */
+/* Ending screen: the finale. A heavier backdrop than other modals, and a
+   wide two-column card: the summary on the left, everyone's epilogue on
+   the right (scrolling by itself), Play again pinned along the bottom. */
+.ending-backdrop {
+  background:
+    radial-gradient(ellipse at center, rgba(28, 20, 22, 0.55), rgba(28, 20, 22, 0.88)),
+    var(--backdrop);
+}
+
 .ending {
-  width: min(640px, 100%);
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr) auto;
+  column-gap: var(--space-6);
+  width: min(1040px, 100%);
+  max-height: 100%;
+  overflow: hidden;
+  padding-bottom: var(--space-4);
+}
+.ending__summary,
+.ending__people {
+  min-height: 0;
+  overflow-y: auto;
+}
+.ending__people {
+  padding-left: var(--space-6);
+  border-left: var(--px) dashed var(--cream-300);
+}
+.ending__title {
+  font-size: var(--text-2xl);
+  line-height: 1.05;
+}
+.ending__footer {
+  grid-column: 1 / -1;
+  margin-top: var(--space-4);
+  padding-top: var(--space-3);
+  border-top: var(--px) solid var(--cream-300);
+}
+
+/* Narrow screens: one column that scrolls, Play again stuck to the bottom. */
+@media (max-width: 860px) {
+  .ending {
+    display: block;
+    overflow-y: auto;
+    padding-bottom: 0;
+  }
+  .ending__people {
+    padding-left: 0;
+    border-left: 0;
+  }
+  .ending__footer {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: var(--space-4);
+    background: var(--surface);
+  }
 }
 
 .ending__text {
@@ -19,7 +72,9 @@
 }
 .ending__stats li {
   display: grid;
+  grid-template-rows: auto 1fr auto; /* icon, label (may wrap), number on one line */
   justify-items: center;
+  align-items: center;
   gap: var(--space-1);
   padding: var(--space-2);
   background: var(--surface-sunken);
@@ -33,6 +88,7 @@
   font-size: var(--text-xs);
   color: var(--text-muted);
   text-align: center;
+  line-height: 1.15;
 }
 .ending__stats strong {
   font-family: var(--font-display);
@@ -41,7 +97,12 @@
 }
 
 .ending__heading {
-  margin-top: var(--space-6);
+  margin: 0 0 var(--space-3);
+}
+@media (max-width: 860px) {
+  .ending__heading {
+    margin-top: var(--space-6);
+  }
 }
 
 .ending__epilogues {

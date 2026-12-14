@@ -11,10 +11,12 @@ import '../styles/Modal.css';
 import '../styles/Ending.css';
 
 /**
- * Shown after the last calendar day: the ending earned (selectors.js
- * endingId), the final stats and both semesters' GPAs (state.semesters),
- * and one epilogue line per NPC who belongs in
- * this year's story (story.js epilogues), each with their small portrait.
+ * Shown after the last calendar day, over a darkened campus with the HUD
+ * gone: the ending earned (selectors.js endingId), the final stats and both
+ * semesters' GPAs (state.semesters), and one epilogue line per NPC who
+ * belongs in this year's story (story.js epilogues), each with their small
+ * portrait. Wide screens: summary on the left, epilogues scrolling on the
+ * right, Play again pinned along the bottom.
  */
 export default function Ending({ state, onRestart }) {
   const ref = useRef(null);
@@ -23,49 +25,55 @@ export default function Ending({ state, onRestart }) {
   const lines = epilogues(state);
 
   return (
-    <div className="modal-backdrop">
+    <div className="modal-backdrop ending-backdrop">
       <div className="modal ending panel" role="dialog" aria-modal="true" aria-labelledby="ending-title" ref={ref}>
-        <p className="modal__kicker">Freshman year · The end</p>
-        <h2 id="ending-title" className="modal__title">
-          {ending.title}
-        </h2>
-        <p className="ending__text">{ending.text}</p>
+        <div className="ending__summary">
+          <p className="modal__kicker">Freshman year · The end</p>
+          <h2 id="ending-title" className="modal__title ending__title">
+            {ending.title}
+          </h2>
+          <p className="ending__text">{ending.text}</p>
 
-        <ul className="ending__stats" aria-label="Final stats">
-          {STATS.map((s) => (
-            <li key={s.id}>
-              <img src={asset(`icons/${s.id}.png`)} alt="" width="32" height="32" />
-              <span className="ending__stat-label">{s.label}</span>
-              <strong>{state.stats[s.id]}</strong>
-            </li>
-          ))}
-        </ul>
-
-        {state.semesters.length > 0 && (
-          <ul className="ending__grades" aria-label="GPA by semester">
-            {state.semesters.map((r) => (
-              <li key={r.semester}>
-                <span>{r.semester === 'fall' ? 'Fall' : 'Spring'} GPA</span>
-                <strong>{r.gpa.toFixed(2)}</strong>
+          <ul className="ending__stats" aria-label="Final stats">
+            {STATS.map((s) => (
+              <li key={s.id}>
+                <img src={asset(`icons/${s.id}.png`)} alt="" width="32" height="32" />
+                <span className="ending__stat-label">{s.label}</span>
+                <strong>{state.stats[s.id]}</strong>
               </li>
             ))}
           </ul>
-        )}
 
-        <h3 className="modal__label ending__heading">Where everyone ended up</h3>
-        <ul className="ending__epilogues">
-          {lines.map((e) => (
-            <li key={e.npcId} className="ending__epilogue">
-              <Portrait npcId={e.npcId} expression={e.expression} size="small" />
-              <p>
-                <span className="ending__name">{NPCS[e.npcId].name}</span>
-                {e.text}
-              </p>
-            </li>
-          ))}
-        </ul>
+          {state.semesters.length > 0 && (
+            <ul className="ending__grades" aria-label="GPA by semester">
+              {state.semesters.map((r) => (
+                <li key={r.semester}>
+                  <span>{r.semester === 'fall' ? 'Fall' : 'Spring'} GPA</span>
+                  <strong>{r.gpa.toFixed(2)}</strong>
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
 
-        <div className="modal__actions">
+        <section className="ending__people" aria-labelledby="ending-people">
+          <h3 id="ending-people" className="modal__label ending__heading">
+            Where everyone ended up
+          </h3>
+          <ul className="ending__epilogues">
+            {lines.map((e) => (
+              <li key={e.npcId} className="ending__epilogue">
+                <Portrait npcId={e.npcId} expression={e.expression} size="small" />
+                <p>
+                  <span className="ending__name">{NPCS[e.npcId].name}</span>
+                  {e.text}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        <div className="modal__actions ending__footer">
           <button type="button" className="pixel-button" onClick={onRestart} data-autofocus>
             Play again
           </button>

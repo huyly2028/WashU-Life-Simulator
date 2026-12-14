@@ -536,8 +536,8 @@ export default function App() {
         />
       )}
 
-      {/* HUD floats over the map; pointer events pass through the gaps. */}
-      {playing && (
+      {/* The HUD floats over the map during the year (not on the ending). */}
+      {playing && day && (
         <div className="hud" ref={hudRef}>
           <div className="hud__col">
             {day && (
