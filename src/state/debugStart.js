@@ -30,8 +30,8 @@
 //   ?day=last-final&rel=professor:6      sleep for the fall report card (+0.1 from the professor)
 //   ?day=bid-day&greek=frat:5            accept the bid: the Chapter House unlocks
 //   ?day=last-day                        sleep for the spring report, then the ending
-// Testing URLs skip the title screen but still autosave, so they replace
-// the saved year.
+// Testing URLs skip the title screen and autosave under their own key
+// (state/save.js TEST_SAVE_KEY), so they never touch the real saved year.
 //
 // Example: ?day=bid-day&greek=sorority:4
 

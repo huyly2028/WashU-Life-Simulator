@@ -669,6 +669,7 @@ export default function App() {
       {menuOpen && (
         <GameMenu
           storageOk={storageOk && !saveFailed}
+          testing={hasDebugParams()}
           getCode={() => encodeSaveCode(state)}
           onLoadCode={handleLoadCode}
           onResume={() => setMenuOpen(false)}

@@ -12,11 +12,12 @@ import '../styles/GameMenu.css';
  *
  * Props:
  *   storageOk    false if this browser can't save (shown as a note)
+ *   testing      true on a testing URL: this year saves separately
  *   getCode      () => the current save as a transfer code
  *   onLoadCode   (text) => true if it was a valid save and is now loaded
  *   onResume, onSaveQuit, onRestart
  */
-export default function GameMenu({ storageOk, getCode, onLoadCode, onResume, onSaveQuit, onRestart }) {
+export default function GameMenu({ storageOk, testing, getCode, onLoadCode, onResume, onSaveQuit, onRestart }) {
   const ref = useRef(null);
   useFocusTrap(ref, { onEscape: onResume });
   const [confirmRestart, setConfirmRestart] = useState(false);
@@ -62,6 +63,9 @@ export default function GameMenu({ storageOk, getCode, onLoadCode, onResume, onS
           </button>
         </div>
         {!storageOk && <p className="game-menu__note">Saving is unavailable in this browser.</p>}
+        {storageOk && testing && (
+          <p className="game-menu__note">Testing URL: this year saves separately and won&apos;t touch your real save.</p>
+        )}
 
         <div className="modal__section">
           <h3 className="modal__label">Move your save</h3>

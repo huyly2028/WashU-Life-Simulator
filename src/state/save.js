@@ -10,9 +10,16 @@ import { BUILDINGS } from '../data/mapLayout.js';
 import { STATS } from '../data/stats.js';
 import { ACTIONS_PER_DAY } from '../data/rules.js';
 import { createInitialState } from './gameReducer.js';
+import { hasDebugParams } from './debugStart.js';
 
 export const SAVE_KEY = 'washu-sim-save-v1';
+// A testing URL (state/debugStart.js) plays from its own save, so trying a
+// story moment never overwrites the real year.
+export const TEST_SAVE_KEY = 'washu-sim-save-v1-testing';
 export const SAVE_VERSION = 1;
+
+// The key this page saves under.
+export const saveKey = () => (hasDebugParams() ? TEST_SAVE_KEY : SAVE_KEY);
 
 const isObject = (v) => v !== null && typeof v === 'object' && !Array.isArray(v);
 
@@ -74,7 +81,7 @@ export function deserialize(text) {
  */
 export function readSave() {
   try {
-    const raw = localStorage.getItem(SAVE_KEY);
+    const raw = localStorage.getItem(saveKey());
     if (raw === null) return { status: 'none' };
     const save = deserialize(raw);
     return save ? { status: 'ok', save } : { status: 'corrupt' };
@@ -86,7 +93,7 @@ export function readSave() {
 // Returns true if it was written.
 export function writeSave(state) {
   try {
-    localStorage.setItem(SAVE_KEY, serialize(state));
+    localStorage.setItem(saveKey(), serialize(state));
     return true;
   } catch {
     return false;
@@ -95,7 +102,7 @@ export function writeSave(state) {
 
 export function clearSave() {
   try {
-    localStorage.removeItem(SAVE_KEY);
+    localStorage.removeItem(saveKey());
     return true;
   } catch {
     return false;
@@ -105,7 +112,7 @@ export function clearSave() {
 // Whether localStorage works at all here (writes and removes a test key).
 export function storageAvailable() {
   try {
-    const key = `${SAVE_KEY}-test`;
+    const key = 'washu-sim-storage-probe';
     localStorage.setItem(key, '1');
     localStorage.removeItem(key);
     return true;
