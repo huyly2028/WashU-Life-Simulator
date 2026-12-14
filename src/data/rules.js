@@ -33,6 +33,9 @@ export const STANDING_MAX = 10;
 export const STANDING_START = 5;
 export const STANDING_LOW_MAX = 3;
 export const STANDING_HIGH_MIN = 7;
+// Skipping a required club or chapter event (obligation day) costs this much
+// standing at the end of the day.
+export const OBLIGATION_SKIP_STANDING = 2;
 
 // Bark tiers by relationship: low <= -4, neutral -3..3, high >= 4.
 export const BARK_LOW_MAX = -4;

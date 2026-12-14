@@ -6,12 +6,11 @@ import { ENCOUNTERS as STORY_ENCOUNTERS } from '../data/encounters.js';
 import { STAT_EVENTS } from '../data/statEvents.js';
 import { NPCS } from '../data/npcs.js';
 import { CALENDAR } from '../data/calendar.js';
+import { activeClub, addStanding, isGreekMember, standingIn } from './orgs.js';
 import {
   RELATIONSHIP_MIN,
   RELATIONSHIP_MAX,
   HUY_MOVES_OUT_AT,
-  STANDING_MIN,
-  STANDING_MAX,
   STANDING_START,
   STANDING_LOW_MAX,
   STANDING_HIGH_MIN,
@@ -55,7 +54,7 @@ const REQUIREMENTS = {
   // 'none', or a list of those), whether you've joined, and your hidden
   // impression score during recruitment.
   greekTrack: (state, track) => (Array.isArray(track) ? track : [track]).includes(state.greek.track),
-  greekMember: (state, wanted) => state.greek.member === wanted,
+  greekMember: (state, wanted) => isGreekMember(state) === wanted,
   impression: (state, range) => inRange(state.greek.impression, range),
   // { club: [min, max] }: in that club with standing in range.
   standing: (state, ranges) => Object.entries(ranges).every(([org, range]) => {
@@ -63,13 +62,6 @@ const REQUIREMENTS = {
     return value !== null && inRange(value, range);
   }),
 };
-
-// Your standing in a club (or 'greek' for your chapter), or null if you
-// aren't a member.
-export function standingIn(state, org) {
-  if (org === 'greek') return state.greek?.member ? state.greek.standing : null;
-  return state.club?.id === org ? state.club.standing : null;
-}
 
 export function meetsRequires(state, encounter) {
   return Object.entries(encounter.requires ?? {}).every(([key, value]) => REQUIREMENTS[key]?.(state, value) ?? false);
@@ -82,7 +74,7 @@ const IMPLICIT_RULES = [
   (state, e) => !(e.npc === 'roommate' && state.flags.huyMovedOut),
   // Club leaders only appear once you're in their club. (Their encounters
   // in the data don't list this as a requires.)
-  (state, e) => !NPCS[e.npc]?.club || state.club?.id === NPCS[e.npc].club,
+  (state, e) => !NPCS[e.npc]?.club || activeClub(state) === NPCS[e.npc].club,
 ];
 
 // Rules for specific choices that the data describes only in a `note`.
@@ -252,26 +244,22 @@ export function applyChoiceToStory(state, encounter, choice) {
 
   if (choice.setRomance) next.romance = choice.setRomance;
 
-  // Clubs: join one (standing starts in the middle), and standing changes
-  // for the club you're in, clamped to 0..10.
+  // Clubs: join one (standing starts in the middle).
   if (choice.joinClub) next.club = { id: choice.joinClub, standing: STANDING_START };
-  for (const [org, delta] of Object.entries(choice.standing ?? {})) {
-    if (org !== 'greek' && next.club?.id === org) {
-      next.club = { ...next.club, standing: clamp(next.club.standing + delta, STANDING_MIN, STANDING_MAX) };
-    }
-  }
 
   // Greek life: pick a recruitment track, build an impression during rush,
-  // accept a bid (standing starts in the middle), and chapter standing.
+  // accept a bid (standing starts in the middle).
   if (choice.setGreekTrack) next.greek = { ...next.greek, track: choice.setGreekTrack };
   if (choice.impression) next.greek = { ...next.greek, impression: next.greek.impression + choice.impression };
   if (choice.joinGreek) next.greek = { ...next.greek, member: true, standing: STANDING_START };
-  if (choice.standing?.greek && next.greek.member) {
-    next.greek = {
-      ...next.greek,
-      standing: clamp(next.greek.standing + choice.standing.greek, STANDING_MIN, STANDING_MAX),
-    };
-  }
+
+  // Standing changes in a club or the chapter (only while you're in it),
+  // clamped to 0..10.
+  for (const [org, delta] of Object.entries(choice.standing ?? {})) next = addStanding(next, org, delta);
+
+  // Let go after standing hit 0 twice (data/orgEvents.js).
+  if (choice.leaveClub && next.club) next.club = { ...next.club, removed: true };
+  if (choice.leaveGreek) next.greek = { ...next.greek, member: false, removed: true };
 
   if (choice.unlock && !next.unlocked.includes(choice.unlock)) next.unlocked = [...next.unlocked, choice.unlock];
   if (choice.setFlag) next.flags = { ...next.flags, [choice.setFlag]: true };
@@ -333,8 +321,8 @@ export function npcsAround(state) {
   return Object.entries(NPCS)
     .filter(([id, npc]) => {
       if (id === 'roommate' && state.flags.huyMovedOut) return false;
-      if (npc.club) return state.club?.id === npc.club;
-      if (npc.greek) return Boolean(state.greek?.member) && state.greek.track === npc.greek;
+      if (npc.club) return activeClub(state) === npc.club;
+      if (npc.greek) return isGreekMember(state) && state.greek.track === npc.greek;
       return true;
     })
     .map(([id]) => id);
@@ -346,12 +334,21 @@ export function barkTier(state, npcId) {
   const npc = NPCS[npcId];
   if (state.romance === npcId && npc.barks.dating) return 'dating';
   const org = orgOf(npcId);
-  if (org) {
-    const value = standingIn(state, org) ?? STANDING_START;
-    return value <= STANDING_LOW_MAX ? 'low' : value >= STANDING_HIGH_MIN ? 'high' : 'neutral';
-  }
-  const rel = state.relationships[npcId] ?? 0;
-  return rel <= BARK_LOW_MAX ? 'low' : rel >= BARK_HIGH_MIN ? 'high' : 'neutral';
+  return scoreTier(org, org ? (standingIn(state, org) ?? STANDING_START) : (state.relationships[npcId] ?? 0));
+}
+
+// 'low' | 'neutral' | 'high' for a relationship score, or for a standing
+// when `org` is set.
+function scoreTier(org, value) {
+  const [lowMax, highMin] = org ? [STANDING_LOW_MAX, STANDING_HIGH_MIN] : [BARK_LOW_MAX, BARK_HIGH_MIN];
+  return value <= lowMax ? 'low' : value >= highMin ? 'high' : 'neutral';
+}
+
+// Standing for the ending screen: a member's standing, also kept after
+// being let go (it's 0 then).
+function epilogueStanding(state, org) {
+  if (org === 'greek') return state.greek.member || state.greek.removed ? state.greek.standing : STANDING_START;
+  return state.club?.standing ?? STANDING_START;
 }
 
 // A random line from the NPC's current tier, avoiding `last` (the line they
@@ -374,7 +371,8 @@ const EPILOGUE_FLAGS = {
 const DECLINED_FLAG = { luke: 'lukeDeclined', poppy: 'poppyDeclined' };
 
 // Whether an NPC belongs on the ending screen: club leaders only for the club
-// you're in, bigs only for the track you rushed (with no bid, their noBid line).
+// you joined (even if you were let go), bigs only for the track you rushed
+// (with no bid, their noBid line).
 function inEpilogue(state, npcId) {
   const npc = NPCS[npcId];
   if (npc.club) return state.club?.id === npc.club;
@@ -397,11 +395,11 @@ export function epilogueFor(state, npcId) {
   const key =
     Object.keys(EPILOGUE_FLAGS).find((k) => lines[k] && state.flags[EPILOGUE_FLAGS[k]]) ??
     // Rushed but never joined or declined (e.g. skipped Bid Day): no bid.
-    (npc.greek && !state.greek.member && lines.noBid ? 'noBid' : null) ??
+    (npc.greek && !state.greek.member && !state.greek.removed && lines.noBid ? 'noBid' : null) ??
     (lines.dating && state.romance === npcId ? 'dating' : null) ??
     (lines.declined && state.flags[DECLINED_FLAG[npcId]] ? 'declined' : null) ??
-    (barkTier({ ...state, romance: null }, npcId));
-  const score = org ? (standingIn(state, org) ?? STANDING_START) : (state.relationships[npcId] ?? 0);
+    scoreTier(org, org ? epilogueStanding(state, org) : (state.relationships[npcId] ?? 0));
+  const score = org ? epilogueStanding(state, org) : (state.relationships[npcId] ?? 0);
   const happy = key !== 'movedOut' && score >= (org ? STANDING_START : 0);
   return { npcId, key, text: lines[key] ?? `[TODO: ${npcId} epilogue "${key}"]`, expression: happy ? 'happy' : 'upset' };
 }

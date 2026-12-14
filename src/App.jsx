@@ -24,6 +24,7 @@ import {
   waitingEncounters,
 } from './state/story.js';
 import { NPCS } from './data/npcs.js';
+import { obligationsToday } from './state/orgs.js';
 import { EVENT_BY_ID, rollSurpriseEvent } from './state/events.js';
 import { SURPRISE_EVENT_CHANCE } from './data/rules.js';
 import { describeWeather, fetchYearWeather } from './api/weather.js';
@@ -160,8 +161,16 @@ export default function App() {
           .map((id) => ({ npcId: id, location: NPCS[id].home, waiting: false })),
       ])
     : [];
-  // Buildings with something waiting inside and nobody outside get the "!".
-  const markedLocations = [...new Set(waiting.filter((e) => !npcWaitsOutside(e)).map((e) => e.location))];
+  // Buildings with something waiting inside and nobody outside get the "!",
+  // and so do buildings with a required club or chapter event not yet
+  // attended today.
+  const obligations = day ? obligationsToday(state) : [];
+  const markedLocations = [
+    ...new Set([
+      ...waiting.filter((e) => !npcWaitsOutside(e)).map((e) => e.location),
+      ...obligations.filter((o) => !o.done).map((o) => o.location),
+    ]),
+  ];
 
   // ---- Today list -----------------------------------------------------------
   // Derived from game state (selectTodayList). Hidden whenever something
@@ -460,6 +469,7 @@ export default function App() {
         <EndOfDay
           outcome={sleepOutcome(state)}
           dayIndex={state.dayIndex}
+          missed={obligations.filter((o) => !o.done)}
           early={!dayOver}
           onSleep={handleSleep}
           onCancel={() => setEndingEarly(false)}

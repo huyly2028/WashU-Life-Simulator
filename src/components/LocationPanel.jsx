@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { LOCATIONS } from '../data/locations.js';
-import EffectChips from './EffectChips.jsx';
+import EffectChips, { formatDelta } from './EffectChips.jsx';
+import { orgName, orgOfAction } from '../state/orgs.js';
 import '../styles/LocationPanel.css';
 
 const formatHours = (h) => `${h} hr${h === 1 ? '' : 's'}`;
@@ -8,7 +9,9 @@ const formatHours = (h) => `${h} hr${h === 1 ? '' : 's'}`;
 /**
  * Side panel (bottom sheet on phones) for the building the player is at.
  * Lists that location's actions with duration and effects up front so the
- * player can plan. Not a modal: the map stays usable behind it.
+ * player can plan. Not a modal: the map stays usable behind it. Club and
+ * chapter actions carry a badge with the org and the standing they add;
+ * today's required event is marked with a red "!" stripe.
  *
  * Props:
  *   locationId  which location to show
@@ -57,29 +60,38 @@ export default function LocationPanel({ locationId, actions, goal, onChoose, onC
 
       {actions.length ? (
         <ul className="action-list">
-          {actions.map((a) => (
-            <li key={a.id}>
-              <button
-                type="button"
-                className="action-card"
-                disabled={!a.available}
-                onClick={() => onChoose(a.id)}
-              >
-                <span className="action-card__top">
-                  <span className="action-card__label">{a.label}</span>
-                  <span className="action-card__hours">{formatHours(a.hours)}</span>
-                </span>
-                <span className="action-card__text">{a.text}</span>
-                <EffectChips effects={a.effects} />
-                {a.notes?.map((n) => (
-                  <span key={n} className="action-card__note">
-                    {n}
+          {actions.map((a) => {
+            const org = orgOfAction(a);
+            return (
+              <li key={a.id}>
+                <button
+                  type="button"
+                  className={`action-card${org ? ' action-card--org' : ''}${a.obligation ? ' action-card--required' : ''}`}
+                  disabled={!a.available}
+                  onClick={() => onChoose(a.id)}
+                >
+                  {org && (
+                    <span className="action-card__badge">
+                      {orgName(org)}
+                      {a.standing ? <span className="action-card__standing"> · {formatDelta(a.standing)} standing</span> : null}
+                    </span>
+                  )}
+                  <span className="action-card__top">
+                    <span className="action-card__label">{a.label}</span>
+                    <span className="action-card__hours">{formatHours(a.hours)}</span>
                   </span>
-                ))}
-                {!a.available && <span className="action-card__reason">{a.reason}</span>}
-              </button>
-            </li>
-          ))}
+                  <span className="action-card__text">{a.text}</span>
+                  <EffectChips effects={a.effects} />
+                  {a.notes?.map((n) => (
+                    <span key={n} className="action-card__note">
+                      {n}
+                    </span>
+                  ))}
+                  {!a.available && <span className="action-card__reason">{a.reason}</span>}
+                </button>
+              </li>
+            );
+          })}
         </ul>
       ) : (
         <p className="location-panel__empty">Nothing to do here yet.</p>

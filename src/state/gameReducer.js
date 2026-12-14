@@ -1,8 +1,14 @@
 import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
-import { DAY_START_HOUR, ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL, STANDING_START } from '../data/rules.js';
+import {
+  DAY_START_HOUR,
+  ACTIONS_PER_DAY,
+  ROMANCE_SPRING_MENTAL,
+  STANDING_START,
+  OBLIGATION_SKIP_STANDING,
+} from '../data/rules.js';
 import { CALENDAR } from '../data/calendar.js';
-import { LOCATIONS } from '../data/locations.js';
-import { actionBlocker, actionEffects, completesGoal, dailyGoal, sleepOutcome } from './selectors.js';
+import { actionBlocker, actionEffects, actionsAt, completesGoal, dailyGoal, sleepOutcome } from './selectors.js';
+import { addStanding, obligationsToday, orgOfAction, perksToday } from './orgs.js';
 import { EVENT_BY_ID, canFireEvent } from './events.js';
 import {
   ENCOUNTER_BY_ID,
@@ -34,7 +40,7 @@ export function createInitialState() {
     romance: null, // npc id of who you're dating (set once, on Valentine's)
     raisedAt: {}, // npc id -> choiceCount when their score last went up
     choiceCount: 0, // encounter choices made so far (a clock for raisedAt)
-    club: null, // { id, standing 0..10 } once you join one at the Club Fair
+    club: null, // { id, standing 0..10, removed? } once you join one at the Club Fair (state/orgs.js)
     // Greek life (spring): rush track ('frat' | 'sorority' | 'none'), hidden
     // impression during recruitment, membership after accepting a bid, and
     // chapter standing 0..10 once a member.
@@ -43,6 +49,7 @@ export function createInitialState() {
     morningQueue: [], // today's start-of-day encounter ids, in order
     randomEncounter: null, // today's random-pool encounter id (or null)
     goalDone: false, // today's daily goal (DAY_GOALS) is done; reset each morning
+    attended: [], // ids of today's required club/chapter events attended; reset each morning
     oncePer: {}, // encounter id -> semester it last played (oncePer: 'semester')
     firedEvents: [], // surprise event ids that have happened (each fires once)
     eventDay: -1, // dayIndex of the last surprise event (max one per day)
@@ -59,7 +66,9 @@ export function startDay(state, rolls = {}) {
   if (next.romance && CALENDAR[next.dayIndex]?.semester === 'spring') {
     next = { ...next, stats: applyEffects(next.stats, { mental: ROMANCE_SPRING_MENTAL }) };
   }
-  next = { ...next, morningQueue: morningEncounterIds(next), goalDone: false };
+  // High standing in a club or the chapter: its small daily perk.
+  for (const perk of perksToday(next)) next = { ...next, stats: applyEffects(next.stats, perk.effects) };
+  next = { ...next, morningQueue: morningEncounterIds(next), goalDone: false, attended: [] };
   return { ...next, randomEncounter: rollRandomEncounter(next, rolls.randomChance, rolls.randomPick) };
 }
 
@@ -88,35 +97,46 @@ export function gameReducer(state, action) {
     // Take one of the actions offered where the player is standing. It uses
     // one of the day's actions, advances the clock, and applies its effects
     // (adjusted for action.weather, today's real weather, passed in).
-    // Invalid requests (wrong place, no time, none left) change nothing.
+    // Club and chapter actions also raise standing; a required one is marked
+    // as attended. Invalid requests (wrong place, no time, none left) change
+    // nothing.
     case 'DO_ACTION': {
-      const chosen = LOCATIONS[state.location]?.actions.find((a) => a.id === action.actionId);
+      const chosen = actionsAt(state, state.location).find((a) => a.id === action.actionId);
       if (!chosen || actionBlocker(state, chosen)) return state;
       // Any action at today's goal location completes the goal: its reward
       // is added once, on top of the action's own effects.
       const goal = completesGoal(state, state.location) ? dailyGoal(state) : null;
       const stats = applyEffects(state.stats, actionEffects(state, chosen, action.weather).effects);
-      return {
+      const next = {
         ...state,
         stats: goal ? applyEffects(stats, goal.reward) : stats,
         hour: state.hour + chosen.hours,
         actionsLeft: state.actionsLeft - 1,
         goalDone: state.goalDone || Boolean(goal),
+        attended: chosen.obligation ? [...state.attended, chosen.id] : state.attended,
       };
+      const org = orgOfAction(chosen);
+      return org ? addStanding(next, org, chosen.standing ?? 0) : next;
     }
 
     // Go to bed: apply sleep and the nightly drain, then wake up in your room
     // at 8 AM on the next calendar day with a fresh set of actions.
     // action.rolls: random numbers for tomorrow's random-pool encounter.
-    case 'END_DAY':
+    // Required club or chapter events skipped today cost standing first.
+    case 'END_DAY': {
+      let next = state;
+      for (const o of obligationsToday(state)) {
+        if (!o.done) next = addStanding(next, o.org, -OBLIGATION_SKIP_STANDING);
+      }
       return startDay({
-        ...state,
-        stats: applyEffects(state.stats, sleepOutcome(state).effects),
-        dayIndex: state.dayIndex + 1,
+        ...next,
+        stats: applyEffects(next.stats, sleepOutcome(next).effects),
+        dayIndex: next.dayIndex + 1,
         hour: DAY_START_HOUR,
         actionsLeft: ACTIONS_PER_DAY,
         location: 'room',
       }, action.rolls);
+    }
 
     // The player picked a response in an encounter. Effects, relationship
     // changes and the rest are applied at once (so reloading can't reroll

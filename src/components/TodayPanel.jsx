@@ -77,7 +77,8 @@ function mainText(item) {
 }
 
 function subText(item) {
-  if (item.kind === 'obligation') return `${placeName(item.location)} (required)`;
+  // The label already says "(required)".
+  if (item.kind === 'obligation') return placeName(item.location);
   if (item.kind === 'goal') {
     const reward = Object.entries(item.reward)
       .map(([stat, v]) => `${formatDelta(v)} ${statLabel(stat)}`)

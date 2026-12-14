@@ -4,6 +4,7 @@ import { CALENDAR } from '../data/calendar.js';
 import { BUILDINGS } from '../data/mapLayout.js';
 import { DAY_GOALS } from '../data/endings.js';
 import { todaysTalks } from './story.js';
+import { activeClub, isGreekMember, obligationsToday, orgActionsAt } from './orgs.js';
 import {
   ENDING_BURNOUT_AT,
   ENDING_EVERYTHING_ENERGY_BELOW,
@@ -46,9 +47,19 @@ export function isBuildingInteractive(state, building) {
   return !condition || Boolean(BUILDING_CONDITIONS[condition]?.(state));
 }
 
+// Every action offered at a location right now: its own (data/locations.js)
+// plus club and chapter ones for members (state/orgs.js). Today's required
+// event comes first so it can't be missed.
+export function actionsAt(state, locationId) {
+  const own = (LOCATIONS[locationId]?.actions ?? []).filter((a) => isActionVisible(state, a));
+  const org = orgActionsAt(state, locationId);
+  return [...org.filter((a) => a.obligation), ...own, ...org.filter((a) => !a.obligation)];
+}
+
 // Why an action can't be taken right now, or null if it can.
 export function actionBlocker(state, action) {
   if (!isActionVisible(state, action)) return 'Not available';
+  if (action.obligation && state.attended.includes(action.id)) return 'Done for today';
   if (state.actionsLeft <= 0) return 'No actions left today';
   if (state.hour + action.hours > DAY_END_HOUR) return 'Not enough time left today';
   return null;
@@ -98,7 +109,7 @@ export function actionEffects(state, action, weather, locationId = state.locatio
 // The actions at a location, each with { available, reason } attached and
 // `effects` adjusted for right now and today's `weather` (`notes` say how).
 export function locationActions(state, locationId, weather) {
-  return (LOCATIONS[locationId]?.actions ?? []).filter((a) => isActionVisible(state, a)).map((action) => {
+  return actionsAt(state, locationId).map((action) => {
     const reason = actionBlocker(state, action);
     return { ...action, ...actionEffects(state, action, weather, locationId), available: reason === null, reason };
   });
@@ -143,9 +154,9 @@ export function completesGoal(state, locationId) {
   return Boolean(goal && !state.goalDone && goal.location === locationId);
 }
 
-// Club and chapter events required today. Obligation days arrive with clubs
-// in Phase 4; until then there are none. Items: { key, label, location, done }.
-const todaysObligations = () => [];
+// Club and chapter events required today (state/orgs.js), as Today items.
+const todaysObligations = (state) =>
+  obligationsToday(state).map((o) => ({ key: o.action.id, label: o.action.label, location: o.location, done: o.done }));
 
 /**
  * The Today panel, derived entirely from game state (only goalDone is
@@ -178,7 +189,7 @@ export function endingId(state) {
   const { smarts, energy, mental, physical } = state.stats;
   const all = [smarts, energy, mental, physical];
   if (Math.min(...all) <= ENDING_BURNOUT_AT) return 'burnout';
-  if (state.club && state.greek?.member && energy < ENDING_EVERYTHING_ENERGY_BELOW) return 'joined-everything';
+  if (activeClub(state) && isGreekMember(state) && energy < ENDING_EVERYTHING_ENERGY_BELOW) return 'joined-everything';
   if (Math.min(...all) >= ENDING_BALANCED_MIN) return 'balanced';
   if (smarts >= ENDING_DEANS_SMARTS) return 'deans-list';
   if (mental >= ENDING_LEGEND_MENTAL && smarts < ENDING_LEGEND_SMARTS_BELOW) return 'social-legend';

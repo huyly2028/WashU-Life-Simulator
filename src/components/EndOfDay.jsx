@@ -3,7 +3,9 @@ import { CALENDAR } from '../data/calendar.js';
 import { formatClock, formatDate } from '../format.js';
 import { windDownLine } from '../data/windDown.js';
 import useFocusTrap from '../hooks/useFocusTrap.js';
-import EffectChips from './EffectChips.jsx';
+import EffectChips, { formatDelta } from './EffectChips.jsx';
+import { OBLIGATION_SKIP_STANDING } from '../data/rules.js';
+import { orgName } from '../state/orgs.js';
 import '../styles/Modal.css';
 
 /**
@@ -15,12 +17,14 @@ import '../styles/Modal.css';
  * Props:
  *   outcome     selectors.sleepOutcome(state): { bedtime, effects }
  *   dayIndex    today's index, to name tomorrow
+ *   missed      required club/chapter events skipped today (orgs.js
+ *               obligationsToday, not done): each costs standing tonight
  *   early       true if the player chose to end the day with actions left;
  *               then "Not yet" (and Escape) can cancel
  *   onSleep     go to bed
  *   onCancel    back to the map (only when early)
  */
-export default function EndOfDay({ outcome, dayIndex, early, onSleep, onCancel }) {
+export default function EndOfDay({ outcome, dayIndex, missed = [], early, onSleep, onCancel }) {
   const ref = useRef(null);
   // Cancelling returns focus to where it was; sleeping lets App move focus
   // to Your Room, where the player wakes up.
@@ -42,6 +46,22 @@ export default function EndOfDay({ outcome, dayIndex, early, onSleep, onCancel }
           <h3 className="modal__label">Overnight</h3>
           <EffectChips effects={outcome.effects} />
         </div>
+
+        {missed.length > 0 && (
+          <div className="modal__section modal__section--warn">
+            <h3 className="modal__label">Skipped today</h3>
+            <ul className="end-of-day__missed">
+              {missed.map((o) => (
+                <li key={o.action.id}>
+                  {o.action.label}
+                  <span className="end-of-day__penalty">
+                    {orgName(o.org)} standing {formatDelta(-OBLIGATION_SKIP_STANDING)}
+                  </span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         {tomorrow && (
           <p className="modal__next">
