@@ -63,7 +63,7 @@
   --surface-sunken: var(--cream-200);
   --border: var(--ink-900);
   --text: var(--ink-900);
-  --text-muted: var(--ink-500);
+  --text-muted: #5e4b44; /* a shade under ink-500: 4.5:1 even on cream-300 */
   --accent: var(--red-700);
   --accent-strong: var(--red-900);
   --focus-ring: var(--red-700); /* 7:1 on cream; gold was too faint */

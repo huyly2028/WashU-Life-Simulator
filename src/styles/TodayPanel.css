@@ -110,7 +110,10 @@
 }
 /* A talk whose time hasn't come yet: greyed out until it does. */
 .today__item.is-later {
-  opacity: 0.55;
+  color: var(--text-muted); /* readable (4.5:1+), just quieter */
+}
+.today__item.is-later .today__icon {
+  opacity: 0.6;
   filter: grayscale(1);
 }
 
