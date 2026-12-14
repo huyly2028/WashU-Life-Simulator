@@ -27,7 +27,7 @@ add(E("huy-movein", "roommate", "move-in", None,
        C("Hiii! We should get dinner, explore campus, make a roommate playlist—", "[Huy slowly puts in one earbud.] Maybe.", {"mental": 2}, R(roommate=-2)),
        C("Who names a plant Gerald?", "Gerald named himself.", {"mental": 3}, R(roommate=-1))]))
 add(E("huy-typing", "roommate", "regular-fall", "room",
-      "[It's 2 AM. Huy is typing very, very loudly.]",
+      "[It's almost midnight. Huy is typing very, very loudly.]",
       [C("Could you type a little quieter?", "[The typing gets slower. Somehow it is louder.]", {"energy": 4}, R(roommate=-1)),
        C("[Grab your pillow and sleep in the lounge]", "[In the morning there's a sticky note on your door: \"sorry.\" Just that.]", {"energy": -6}, R(roommate=2)),
        C("...What are you even working on?", "A compiler. For fun. [pause] Do you want to see?", {"smarts": 3, "energy": -8}, R(roommate=2))]))
@@ -73,7 +73,7 @@ add(E("ra-welcome", "ra", "move-in", None,
        C("Is there a quiet-hours policy? I'm a light sleeper.", "Officially? 11 PM. Unofficially? Knock on my door and I'll handle it. That's the job.", {"energy": 2}, R(ra=1)),
        C("What happens if I break the rules?", "Depends. Are you asking for a friend, or are you the friend?", {"mental": 2}, R(ra=-1))]))
 add(E("ra-noise", "ra", "labor-day", "village",
-      "[It's 1 AM. The Village common room is LOUD. Jordan appears in the doorway in pajamas.] Okay! Fun is happening! I love that for everyone. But the walls are made of paper and the paper is filing complaints.",
+      "[It's 11 PM. The Village common room is LOUD. Jordan appears in the doorway in pajamas.] Okay! Fun is happening! I love that for everyone. But the walls are made of paper and the paper is filing complaints.",
       [C("[Turn the music down and help clean up]", "MVP. Genuinely. You're on my good list. It's a real list. It's laminated.", {"energy": -4}, R(ra=3)),
        C("Five more minutes? It's a long weekend!", "[Jordan sighs the sigh of someone who was also a freshman once.] Five. I'm counting. Out loud.", {"mental": 3}, R(ra=-1)),
        C("It wasn't me, I was just leaving.", "Mm-hm. Your name's on the speaker, friend.", {"mental": -3}, R(ra=-3), setFlag="writtenUp")]))
@@ -437,7 +437,7 @@ NPCS = {
     "roommate": dict(name="Huy", pronouns="they/them", portrait="roommate", sprite="roommate", home="room", start=-2,
                      barks=dict(
                          low=["…", "[Huy puts their earbuds back in.]", "[Huy is pretending you're a coat rack.]"],
-                         neutral=["[Huy nods.]", "Gerald is doing well. Thank you for not asking.", "Bear's Den closes in forty minutes. Go."],
+                         neutral=["[Huy nods.]", "Gerald is doing well. Thank you for not asking.", "Bear's Den has chicken tenders today. I checked. For no reason."],
                          high=["I saved you the good seat in Olin. By the window.", "Gerald says hi. I am Gerald's translator.", "You look tired. Here. Tea. Don't argue."]),
                      epilogue=dict(
                          roomTogether="Huy and Gerald have the left side again next year. You've been promoted to Gerald's backup translator.",
@@ -548,3 +548,30 @@ NPCS = {
                              declinedBid="You never joined, but Madison still gets coffee with you. She still calls you her favorite.",
                              noBid="You didn't get a bid, but Madison made you a bow anyway. She says it's an honorary one.")),
 }
+
+# =====================================================================
+# TIME OF DAY: which slot each encounter belongs to (absent = any slot).
+# Start-of-day encounters (location None) always open in the Morning.
+# =====================================================================
+ENCOUNTER_TIME = {
+    "huy-typing": "evening", "huy-halloween": "evening", "huy-cooking": "evening",
+    "ra-noise": "evening", "ra-movie-night": "evening",
+    "luke-halloween": "evening", "luke-cram": "evening", "luke-pizza": "evening",
+    "luke-notes": "afternoon", "luke-meet": "afternoon",
+    "poppy-meet": "morning", "poppy-sunrise": "morning", "poppy-olin": "afternoon",
+    "poppy-midterm": "evening", "poppy-spring": "afternoon", "poppy-quiz": "afternoon",
+    "luke-date-wild": "evening", "poppy-date-wild": "evening",
+    "luke-date-thurtene": ["afternoon", "evening"], "poppy-date-thurtene": ["afternoon", "evening"],
+    "prof-syllabus": "morning", "prof-coffee": "morning",
+    "prof-office-hours": "afternoon", "prof-midterm-back": ["morning", "afternoon"],
+    "prof-spring": ["morning", "afternoon"], "prof-rec": "afternoon",
+    "club-fair": ["morning", "afternoon"],
+    "business-1": "evening", "humanities-3": "evening",
+    "brody-gym": "morning", "brody-formal": "evening",
+    "madison-photoshoot": "afternoon", "madison-formal": "evening",
+}
+for _e in ENCOUNTERS:
+    if _e["location"] is None:
+        _e["time"] = "morning"
+    elif _e["id"] in ENCOUNTER_TIME:
+        _e["time"] = ENCOUNTER_TIME[_e["id"]]

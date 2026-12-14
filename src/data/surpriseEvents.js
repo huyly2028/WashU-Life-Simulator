@@ -3,7 +3,7 @@ export const SURPRISE_EVENTS = [
   {
     "id": "fire-alarm",
     "icon": "energy",
-    "line": "[3:12 AM. The fire alarm goes off. The whole South 40 stands outside in pajamas. Someone burned popcorn. Again.]",
+    "line": "[11:48 PM. The fire alarm goes off. The whole South 40 stands outside in pajamas. Someone burned popcorn. Again.]",
     "choices": [
       {
         "text": "[Stand there and suffer with everyone]",
@@ -12,7 +12,7 @@ export const SURPRISE_EVENTS = [
           "mental": 3
         },
         "relationship": {},
-        "reply": "[You make two friends and lose two hours of sleep.]"
+        "reply": "[You make two friends and lose an hour of sleep.]"
       },
       {
         "text": "[Find out who burned the popcorn]",
@@ -25,7 +25,8 @@ export const SURPRISE_EVENTS = [
       }
     ],
     "filters": {
-      "location": "room"
+      "location": "room",
+      "time": "evening"
     }
   },
   {
@@ -108,7 +109,8 @@ export const SURPRISE_EVENTS = [
       }
     ],
     "filters": {
-      "semester": "fall"
+      "semester": "fall",
+      "time": "morning"
     }
   },
   {
@@ -132,7 +134,13 @@ export const SURPRISE_EVENTS = [
         "relationship": {},
         "reply": "[You feel weirdly, deeply responsible.]"
       }
-    ]
+    ],
+    "filters": {
+      "time": [
+        "morning",
+        "afternoon"
+      ]
+    }
   },
   {
     "id": "study-spot",
@@ -285,7 +293,10 @@ export const SURPRISE_EVENTS = [
         "relationship": {},
         "reply": "[It's fine. It's just a granola bar. It's fine.]"
       }
-    ]
+    ],
+    "filters": {
+      "time": "evening"
+    }
   },
   {
     "id": "library-nap",
@@ -311,7 +322,8 @@ export const SURPRISE_EVENTS = [
       }
     ],
     "filters": {
-      "location": "olin"
+      "location": "olin",
+      "time": "afternoon"
     }
   },
   {
@@ -401,7 +413,8 @@ export const SURPRISE_EVENTS = [
       }
     ],
     "filters": {
-      "weather": "snow"
+      "weather": "snow",
+      "time": "morning"
     }
   },
   {
@@ -429,7 +442,11 @@ export const SURPRISE_EVENTS = [
       }
     ],
     "filters": {
-      "weather": "rain"
+      "weather": "rain",
+      "time": [
+        "morning",
+        "afternoon"
+      ]
     }
   },
   {
@@ -459,7 +476,8 @@ export const SURPRISE_EVENTS = [
     "filters": {
       "weather": "warmClear",
       "semester": "spring",
-      "location": "mudd"
+      "location": "mudd",
+      "time": "afternoon"
     }
   },
   {
@@ -486,7 +504,8 @@ export const SURPRISE_EVENTS = [
       }
     ],
     "filters": {
-      "weather": "freezing"
+      "weather": "freezing",
+      "time": "morning"
     }
   }
 ];

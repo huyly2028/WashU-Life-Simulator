@@ -16,7 +16,7 @@ export const NPCS = {
       "neutral": [
         "[Huy nods.]",
         "Gerald is doing well. Thank you for not asking.",
-        "Bear's Den closes in forty minutes. Go."
+        "Bear's Den has chicken tenders today. I checked. For no reason."
       ],
       "high": [
         "I saved you the good seat in Olin. By the window.",

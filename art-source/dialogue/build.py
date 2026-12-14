@@ -1,7 +1,7 @@
 import json, sys
 sys.path.insert(0, '.')
 from people import ENCOUNTERS, NPCS
-from world import SURPRISE_EVENTS, ENDINGS, DAY_FLAVOR, DAY_GOALS
+from world import SURPRISE_EVENTS, ENDINGS, DAY_FLAVOR, DAY_SPECIALS
 
 DAYS = ["move-in","first-day","club-fair","labor-day","regular-fall","first-midterm","fall-break","halloween",
         "second-midterm","thanksgiving","last-day-classes","fall-finals","last-final",
@@ -17,6 +17,8 @@ for e in ENCOUNTERS:
     if e["npc"] is not None and e["npc"] not in NPCS: errs.append("npc "+e["id"])
     if e["day"] is not None and e["day"] not in DAYS: errs.append("day "+e["id"]+" "+str(e["day"]))
     if e["location"] not in LOCS: errs.append("loc "+e["id"])
+    t=e.get("time"); ts=t if isinstance(t,list) else ([t] if t else [])
+    if set(ts)-{"morning","afternoon","evening"}: errs.append("time "+e["id"])
     for c in e["choices"]:
         if set(c["effects"])-STATS: errs.append("stat "+e["id"])
         for k in c["relationship"]:
@@ -24,7 +26,11 @@ for e in ENCOUNTERS:
 for ev in SURPRISE_EVENTS:
     for c in ev["choices"]:
         if set(c["effects"])-STATS: errs.append("evstat "+ev["id"])
-assert set(DAY_GOALS)==set(DAYS) and all(g["location"] in LOCS for g in DAY_GOALS.values())
+assert [s["day"] for s in DAY_SPECIALS]==DAYS, "one special per day, in calendar order"
+for sp in DAY_SPECIALS:
+    assert sp["location"] in LOCS
+    for c in sp["choices"]:
+        assert not set(c["effects"])-STATS, sp["day"]
 assert set(DAY_FLAVOR)==set(DAYS), set(DAYS)^set(DAY_FLAVOR)
 print("errors:", errs or "none", "| encounters", len(ENCOUNTERS), "| events", len(SURPRISE_EVENTS))
 assert not errs
@@ -36,7 +42,7 @@ import os; os.makedirs('out', exist_ok=True)
 open('out/encounters.js','w').write(HDR + js("ENCOUNTERS", ENCOUNTERS))
 open('out/npcs.js','w').write(HDR + js("NPCS", NPCS))
 open('out/surpriseEvents.js','w').write(HDR + js("SURPRISE_EVENTS", SURPRISE_EVENTS))
-open('out/endings.js','w').write(HDR + js("ENDINGS", ENDINGS) + "\n" + js("DAY_FLAVOR", DAY_FLAVOR) + "\n" + js("DAY_GOALS", DAY_GOALS))
+open('out/endings.js','w').write(HDR + js("ENDINGS", ENDINGS) + "\n" + js("DAY_FLAVOR", DAY_FLAVOR) + "\n" + js("DAY_SPECIALS", DAY_SPECIALS))
 
 # ---------- readable script ----------
 def fx(c):
@@ -78,6 +84,7 @@ for title,npc in groups:
         where = e["location"] or "start of day"
         meta=[dayname(e["day"]), where]+req(e)
         if e.get("trigger"): meta.append("trigger: "+e["trigger"])
+        if e.get("time"): meta.append("time: "+(", ".join(e["time"]) if isinstance(e["time"], list) else e["time"]))
         L+=[f"### {e['id']}",f"*{' · '.join(meta)}*",""]
         speaker = NPCS[e["npc"]]["name"] if e["npc"] else None
         L+=[(f"**{speaker}:** " if speaker else "")+e["line"],"","| Response | Reply | Effects |","|---|---|---|"]
@@ -104,9 +111,12 @@ L+=["## Endings",""]
 for k,v in ENDINGS.items(): L+=[f"### {v['title']}",v["text"],""]
 L+=["## Day transition text","","| Day | Text |","|---|---|"]
 for d in DAYS: L.append(f"| {dayname(d)} | {DAY_FLAVOR[d]} |")
-L+=["","## Daily goals (Today list)","","| Day | Goal | Where | Reward |","|---|---|---|---|"]
-for d in DAYS:
-    g=DAY_GOALS[d]; L.append(f"| {dayname(d)} | {g['text']} | {g['location']} | "+", ".join(f"{k.capitalize()} {v:+d}" for k,v in g['reward'].items())+" |")
+L+=["","## Today-only specials (one per day)",""]
+for sp in DAY_SPECIALS:
+    t=sp.get("time"); t=", ".join(t) if isinstance(t,list) else (t or "any time")
+    L+=[f"### {dayname(sp['day'])}: {sp['label']}",f"*{sp['location']} · {t}"+(" · late night" if sp.get("late") else "")+"*","",sp["line"],"","| Choice | Result | Effects |","|---|---|---|"]
+    for c in sp["choices"]: L.append(f"| {c['text']} | {c['reply']} | {fx(c)} |")
+    L.append("")
 open('out/dialogue_script.md','w').write("\n".join(L)+"\n")
 for n in ('encounters','npcs','surpriseEvents','endings'):
     os.system(f"node --check out/{n}.js 2>&1 || node -e \"import('/home/claude/dialogue/out/{n}.js').then(()=>console.log('{n} ok'))\"")

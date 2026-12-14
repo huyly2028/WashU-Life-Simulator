@@ -35,14 +35,15 @@ export const ENCOUNTERS = [
         },
         "reply": "Gerald named himself."
       }
-    ]
+    ],
+    "time": "morning"
   },
   {
     "id": "huy-typing",
     "npc": "roommate",
     "day": "regular-fall",
     "location": "room",
-    "line": "[It's 2 AM. Huy is typing very, very loudly.]",
+    "line": "[It's almost midnight. Huy is typing very, very loudly.]",
     "choices": [
       {
         "text": "Could you type a little quieter?",
@@ -75,7 +76,8 @@ export const ENCOUNTERS = [
         },
         "reply": "A compiler. For fun. [pause] Do you want to see?"
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "huy-study-offer",
@@ -159,7 +161,8 @@ export const ENCOUNTERS = [
         },
         "reply": "[Huy almost smiles. Almost.]"
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "huy-thanksgiving",
@@ -343,14 +346,15 @@ export const ENCOUNTERS = [
         },
         "reply": "Depends. Are you asking for a friend, or are you the friend?"
       }
-    ]
+    ],
+    "time": "morning"
   },
   {
     "id": "ra-noise",
     "npc": "ra",
     "day": "labor-day",
     "location": "village",
-    "line": "[It's 1 AM. The Village common room is LOUD. Jordan appears in the doorway in pajamas.] Okay! Fun is happening! I love that for everyone. But the walls are made of paper and the paper is filing complaints.",
+    "line": "[It's 11 PM. The Village common room is LOUD. Jordan appears in the doorway in pajamas.] Okay! Fun is happening! I love that for everyone. But the walls are made of paper and the paper is filing complaints.",
     "choices": [
       {
         "text": "[Turn the music down and help clean up]",
@@ -383,7 +387,8 @@ export const ENCOUNTERS = [
         "reply": "Mm-hm. Your name's on the speaker, friend.",
         "setFlag": "writtenUp"
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "ra-halloween",
@@ -422,7 +427,8 @@ export const ENCOUNTERS = [
         },
         "reply": "[Jordan writes their number on your hand in marker.] Wing it with this, then."
       }
-    ]
+    ],
+    "time": "morning"
   },
   {
     "id": "ra-finals",
@@ -461,7 +467,8 @@ export const ENCOUNTERS = [
         },
         "reply": "...You can have two care packages."
       }
-    ]
+    ],
+    "time": "morning"
   },
   {
     "id": "ra-wild",
@@ -490,7 +497,8 @@ export const ENCOUNTERS = [
         },
         "reply": "I'll be there in spirit. And also physically, at the first aid tent. Wave at me!"
       }
-    ]
+    ],
+    "time": "morning"
   },
   {
     "id": "ra-goodbye",
@@ -528,7 +536,8 @@ export const ENCOUNTERS = [
           10
         ]
       }
-    }
+    },
+    "time": "morning"
   },
   {
     "id": "ra-goodbye-low",
@@ -563,7 +572,8 @@ export const ENCOUNTERS = [
           4
         ]
       }
-    }
+    },
+    "time": "morning"
   },
   {
     "id": "luke-meet",
@@ -602,7 +612,8 @@ export const ENCOUNTERS = [
         },
         "reply": "Relaxed is a strong word. Horizontal is more accurate."
       }
-    ]
+    ],
+    "time": "afternoon"
   },
   {
     "id": "luke-gaming",
@@ -684,7 +695,8 @@ export const ENCOUNTERS = [
         },
         "reply": "Lazy? It's EFFICIENT. ...Okay, it's lazy."
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "luke-cram",
@@ -725,7 +737,8 @@ export const ENCOUNTERS = [
         },
         "reply": "Yeah, no, totally fair. Good luck. [He looks at his notes like they betrayed him.]"
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "luke-winter",
@@ -830,7 +843,8 @@ export const ENCOUNTERS = [
         },
         "reply": "Thank you! If I pass out, tell my orgo professor I tried."
       }
-    ]
+    ],
+    "time": "morning"
   },
   {
     "id": "poppy-olin",
@@ -871,7 +885,8 @@ export const ENCOUNTERS = [
         },
         "reply": "That's okay! I'll save you a seat for next time."
       }
-    ]
+    ],
+    "time": "afternoon"
   },
   {
     "id": "poppy-midterm",
@@ -912,7 +927,8 @@ export const ENCOUNTERS = [
         },
         "reply": "[She stops running.] ...That's really nice. I needed that."
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "poppy-finals",
@@ -982,7 +998,8 @@ export const ENCOUNTERS = [
       }
     },
     "oncePer": "semester",
-    "note": "Not on the calendar: fires at the start of a day when Mental Health < 35 and Poppy >= 3, once per semester."
+    "note": "Not on the calendar: fires at the start of a day when Mental Health < 35 and Poppy >= 3, once per semester.",
+    "time": "morning"
   },
   {
     "id": "poppy-spring",
@@ -1011,7 +1028,8 @@ export const ENCOUNTERS = [
         },
         "reply": "A little insane is my brand. Thank you!"
       }
-    ]
+    ],
+    "time": "afternoon"
   },
   {
     "id": "luke-valentines",
@@ -1125,7 +1143,11 @@ export const ENCOUNTERS = [
     ],
     "requires": {
       "romance": "luke"
-    }
+    },
+    "time": [
+      "afternoon",
+      "evening"
+    ]
   },
   {
     "id": "luke-date-wild",
@@ -1157,7 +1179,8 @@ export const ENCOUNTERS = [
     ],
     "requires": {
       "romance": "luke"
-    }
+    },
+    "time": "evening"
   },
   {
     "id": "poppy-date-thurtene",
@@ -1190,7 +1213,11 @@ export const ENCOUNTERS = [
     ],
     "requires": {
       "romance": "poppy"
-    }
+    },
+    "time": [
+      "afternoon",
+      "evening"
+    ]
   },
   {
     "id": "poppy-date-wild",
@@ -1222,7 +1249,8 @@ export const ENCOUNTERS = [
     ],
     "requires": {
       "romance": "poppy"
-    }
+    },
+    "time": "evening"
   },
   {
     "id": "prof-syllabus",
@@ -1261,7 +1289,8 @@ export const ENCOUNTERS = [
         },
         "reply": "I don't take attendance. The midterm takes attendance."
       }
-    ]
+    ],
+    "time": "morning"
   },
   {
     "id": "prof-office-hours",
@@ -1301,7 +1330,8 @@ export const ENCOUNTERS = [
         },
         "reply": "[Long silence.] Hargrove. You already knew that. Was there anything else?"
       }
-    ]
+    ],
+    "time": "afternoon"
   },
   {
     "id": "prof-midterm-back",
@@ -1338,6 +1368,10 @@ export const ENCOUNTERS = [
         },
         "reply": "[He grunts. It might have been 'you're welcome.' It might have been a cough.]"
       }
+    ],
+    "time": [
+      "morning",
+      "afternoon"
     ]
   },
   {
@@ -1376,6 +1410,10 @@ export const ENCOUNTERS = [
         },
         "reply": "Whoever told you that is wrong, and also in my 2 PM."
       }
+    ],
+    "time": [
+      "morning",
+      "afternoon"
     ]
   },
   {
@@ -1415,7 +1453,8 @@ export const ENCOUNTERS = [
           10
         ]
       }
-    }
+    },
+    "time": "afternoon"
   },
   {
     "id": "club-fair",
@@ -1470,7 +1509,11 @@ export const ENCOUNTERS = [
       }
     ],
     "icon": "mental",
-    "note": "This is the one encounter with 5 choices."
+    "note": "This is the one encounter with 5 choices.",
+    "time": [
+      "morning",
+      "afternoon"
+    ]
   },
   {
     "id": "business-1",
@@ -1513,7 +1556,8 @@ export const ENCOUNTERS = [
           "business": 2
         }
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "business-2",
@@ -1861,7 +1905,8 @@ export const ENCOUNTERS = [
         ]
       }
     },
-    "note": "High-standing perk event."
+    "note": "High-standing perk event.",
+    "time": "evening"
   },
   {
     "id": "engineering-1",
@@ -2013,7 +2058,8 @@ export const ENCOUNTERS = [
         "setGreekTrack": "none"
       }
     ],
-    "icon": "mental"
+    "icon": "mental",
+    "time": "morning"
   },
   {
     "id": "brody-rush-1",
@@ -2162,7 +2208,8 @@ export const ENCOUNTERS = [
     "requires": {
       "greekMember": true,
       "greekTrack": "frat"
-    }
+    },
+    "time": "morning"
   },
   {
     "id": "brody-formal",
@@ -2198,7 +2245,8 @@ export const ENCOUNTERS = [
     "requires": {
       "greekMember": true,
       "greekTrack": "frat"
-    }
+    },
+    "time": "evening"
   },
   {
     "id": "madison-rush-1",
@@ -2344,7 +2392,8 @@ export const ENCOUNTERS = [
     "requires": {
       "greekMember": true,
       "greekTrack": "sorority"
-    }
+    },
+    "time": "afternoon"
   },
   {
     "id": "madison-formal",
@@ -2379,7 +2428,8 @@ export const ENCOUNTERS = [
     "requires": {
       "greekMember": true,
       "greekTrack": "sorority"
-    }
+    },
+    "time": "evening"
   },
   {
     "id": "no-bid",
@@ -2420,7 +2470,8 @@ export const ENCOUNTERS = [
       ]
     },
     "icon": "mental",
-    "note": "Plays instead of the bid if the impression score is below 4."
+    "note": "Plays instead of the bid if the impression score is below 4.",
+    "time": "morning"
   },
   {
     "id": "luke-pizza",
@@ -2450,7 +2501,8 @@ export const ENCOUNTERS = [
         },
         "reply": "Pizza has tomato sauce. Tomatoes are a fruit. So I've eaten a fruit. Checkmate."
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "luke-notes",
@@ -2487,7 +2539,8 @@ export const ENCOUNTERS = [
         },
         "reply": "[He clutches his chest like you've wounded him.] ...You're right. I hate it."
       }
-    ]
+    ],
+    "time": "afternoon"
   },
   {
     "id": "poppy-sunrise",
@@ -2519,7 +2572,8 @@ export const ENCOUNTERS = [
         },
         "reply": "Walk works! Walking is just running that respects itself."
       }
-    ]
+    ],
+    "time": "morning"
   },
   {
     "id": "poppy-quiz",
@@ -2550,7 +2604,8 @@ export const ENCOUNTERS = [
         },
         "reply": "[She laughs, finally.] You're not a doctor. ...But I accept your prescription."
       }
-    ]
+    ],
+    "time": "afternoon"
   },
   {
     "id": "huy-gerald",
@@ -2634,7 +2689,8 @@ export const ENCOUNTERS = [
           10
         ]
       }
-    }
+    },
+    "time": "evening"
   },
   {
     "id": "ra-movie-night",
@@ -2664,7 +2720,8 @@ export const ENCOUNTERS = [
         },
         "reply": "Valid! Responsible! I'll save you popcorn. Probably. It's a big floor."
       }
-    ]
+    ],
+    "time": "evening"
   },
   {
     "id": "prof-coffee",
@@ -2693,6 +2750,7 @@ export const ENCOUNTERS = [
         },
         "reply": "I judge everything. It's the only part of the job I'm good at."
       }
-    ]
+    ],
+    "time": "morning"
   }
 ];
