@@ -195,7 +195,8 @@ const todaysObligations = (state) =>
  *   { key, kind: 'person' | 'obligation' | 'special', location, done,
  *     npcId and later (person), label (obligation, special),
  *     time and missed (special) }
- * Plus `remaining` (unfinished items that can still be done) and `allDone`.
+ * Plus `remaining` (unfinished items that can still be done) and `allDone`
+ * (everything done; a missed special counts as finished).
  */
 export function selectTodayList(state) {
   const people = todaysTalks(state).map((t) => ({ key: `person:${t.npcId}`, kind: 'person', ...t }));
@@ -218,7 +219,7 @@ export function selectTodayList(state) {
       : []),
   ];
   const remaining = items.filter((i) => !i.done && !i.missed).length;
-  return { items, remaining, allDone: items.length > 0 && items.every((i) => i.done) };
+  return { items, remaining, allDone: items.length > 0 && items.every((i) => i.done || i.missed) };
 }
 
 /**
