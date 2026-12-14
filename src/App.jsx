@@ -24,7 +24,7 @@ import {
   waitingEncounters,
 } from './state/story.js';
 import { NPCS } from './data/npcs.js';
-import { obligationsToday } from './state/orgs.js';
+import { obligationsToday, perksToday } from './state/orgs.js';
 import { EVENT_BY_ID, rollSurpriseEvent } from './state/events.js';
 import { SURPRISE_EVENT_CHANCE } from './data/rules.js';
 import { describeWeather, fetchYearWeather } from './api/weather.js';
@@ -482,6 +482,7 @@ export default function App() {
           day={day}
           dayIndex={state.dayIndex}
           weather={weatherByDate === null ? null : weather}
+          perks={perksToday(state)}
           onStart={handleStartDay}
         />
       )}

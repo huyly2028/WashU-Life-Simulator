@@ -3,6 +3,7 @@ import { CALENDAR } from '../data/calendar.js';
 import { formatDate } from '../format.js';
 import { asset } from '../assets.js';
 import useFocusTrap from '../hooks/useFocusTrap.js';
+import EffectChips from './EffectChips.jsx';
 import '../styles/Modal.css';
 import '../styles/DayTransition.css';
 
@@ -15,9 +16,11 @@ import '../styles/DayTransition.css';
  *   day        today's calendar entry
  *   dayIndex   its index (for "Day 6 of 24")
  *   weather    describeWeather() for today, or null while it's loading
+ *   perks      orgs.perksToday(state): high-standing bonuses added this
+ *              morning, [{ org, name, effects }]
  *   onStart    close the card and start the day (button, Enter, Escape)
  */
-export default function DayTransition({ day, dayIndex, weather, onStart }) {
+export default function DayTransition({ day, dayIndex, weather, perks = [], onStart }) {
   const ref = useRef(null);
   useFocusTrap(ref, { onEscape: onStart, restoreFocus: false });
   const year = day.date.slice(0, 4);
@@ -54,6 +57,15 @@ export default function DayTransition({ day, dayIndex, weather, onStart }) {
             <p className="day-card__weather-text">Weather unavailable right now.</p>
           )}
         </div>
+
+        {perks.map((p) => (
+          <div key={p.org} className="day-card__perk">
+            <p>
+              <strong>{p.name}</strong> High standing perk
+            </p>
+            <EffectChips effects={p.effects} />
+          </div>
+        ))}
 
         <div className="modal__actions">
           <button type="button" className="pixel-button" onClick={onStart} data-autofocus>
