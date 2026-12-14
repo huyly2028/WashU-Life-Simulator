@@ -41,8 +41,62 @@
 }
 
 .stat__value {
+  position: relative;
   margin-left: auto;
   font-variant-numeric: tabular-nums;
+}
+
+/* "+8" / "−5": pops in beside the number (250ms), holds, floats off. */
+.stat__delta {
+  position: absolute;
+  right: calc(100% + var(--space-1));
+  top: -3px;
+  padding: 1px 4px;
+  font-size: var(--text-2xs);
+  line-height: 1.1;
+  white-space: nowrap;
+  color: var(--cream-50);
+  border: var(--px) solid var(--ink-900);
+  pointer-events: none;
+  animation: stat-delta 1600ms var(--ease-out) both;
+}
+.stat__delta.is-up {
+  background: var(--green-700);
+}
+.stat__delta.is-down {
+  background: var(--red-700);
+}
+@keyframes stat-delta {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  16% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  75% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+  100% {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+}
+/* Reduced motion: no movement; it shows, then simply disappears. */
+@media (prefers-reduced-motion: reduce) {
+  .stat__delta {
+    animation: stat-delta-still 1600ms steps(1) both !important;
+  }
+  @keyframes stat-delta-still {
+    0% {
+      opacity: 1;
+    }
+    100% {
+      opacity: 0;
+    }
+  }
 }
 
 /* Square pixel meter: charcoal frame, dark track, flat fill with a
@@ -68,11 +122,11 @@
   transform-origin: left center;
   transform: scaleX(var(--fill));
   transition:
-    transform var(--dur-slow) var(--ease-out),
+    transform 300ms var(--ease-out),
     background-color var(--dur-med) var(--ease-out);
   /* "backwards" (not "both") so the animation releases control afterwards
      and later value changes use the transition above. */
-  animation: stat-fill-in 900ms var(--ease-out) backwards;
+  animation: stat-fill-in var(--dur-slow) var(--ease-out) backwards; /* once, on load */
 }
 
 /* On first render the bars sweep in from empty. */

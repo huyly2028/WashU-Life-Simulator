@@ -60,7 +60,7 @@
   color: var(--cream-50);
   background: var(--green-700);
   border: var(--px) solid var(--ink-900);
-  animation: title-drop var(--dur-slow) var(--ease-out) both;
+  animation: title-drop 300ms var(--ease-out) both;
 }
 
 /* Original wordmark: chunky red letters with a stepped charcoal shadow
@@ -78,7 +78,7 @@
     calc(var(--px) * 3) calc(var(--px) * 3) 0 var(--ink-900),
     calc(var(--px) * 4) calc(var(--px) * 4) 0 var(--gold-500),
     calc(var(--px) * 5) calc(var(--px) * 5) 0 var(--gold-500);
-  animation: title-drop var(--dur-slow) var(--ease-out) 80ms both;
+  animation: title-drop 300ms var(--ease-out) 80ms both;
 }
 .title__wordmark span {
   color: var(--green-700);
@@ -249,7 +249,7 @@
   width: min(400px, 100%);
   padding: var(--space-4) var(--space-6);
   text-align: center;
-  animation: title-rise var(--dur-slow) var(--ease-out) 160ms both;
+  animation: title-rise 300ms var(--ease-out) 160ms both;
 }
 @keyframes title-rise {
   from {

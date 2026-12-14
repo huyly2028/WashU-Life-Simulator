@@ -18,7 +18,7 @@
   color: var(--cream-50);
   border: var(--px) solid var(--ink-900);
   box-shadow: inset var(--px) var(--px) 0 var(--green-500), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--green-900);
-  animation: report-stamp 400ms var(--ease-out) 150ms both;
+  animation: report-stamp 300ms var(--ease-out) 150ms both;
 }
 .report__gpa-label {
   font-family: var(--font-display);
