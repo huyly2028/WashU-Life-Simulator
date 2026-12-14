@@ -488,6 +488,7 @@ export default function App() {
         bark={bark}
         facingNpc={dialogue?.npc ?? null}
         crowd={day ? crowdSize({ dayIndex: state.dayIndex, dayId: day.id, slot: currentSlot(state), snow: weather.snow }) : 0}
+        slot={playing && day ? currentSlot(state) : 'morning'}
         focusRequest={focusRequest}
         edgeTargets={edgeTargets}
         coverRef={narrow ? null : todayElRef}

@@ -20,7 +20,7 @@ import { routeFrom } from '../game/route.js';
 import usePrefersReducedMotion from '../hooks/usePrefersReducedMotion.js';
 import GroundCanvas from './GroundCanvas.jsx';
 import PlayerToken, { FRAME_H, paintPlayer } from './PlayerToken.jsx';
-import NpcToken, { npcFacing } from './NpcToken.jsx';
+import NpcToken, { NpcOverhead, npcFacing } from './NpcToken.jsx';
 import AmbientStudents from './AmbientStudents.jsx';
 import { MiniPortrait } from './Portrait.jsx';
 import '../styles/CampusMap.css';
@@ -53,6 +53,9 @@ const UNLOCK_MS = 1600; // the pop-and-sparkle when a building unlocks
 const PING_MS = 2000; // the pulsing marker after a Today item is clicked
 const ARROW_HALF = 20; // edge arrows are 40px across (screen px)
 const ARROW_MARGIN = 10; // gap between an arrow and the screen edge
+
+// Lamp posts, for their evening glow.
+const LAMPS = SCENERY.filter((s) => s.sprite === 'lamp');
 
 // A press that moves farther than this (screen px) is a drag, not a click.
 const DRAG_THRESHOLD = 5;
@@ -120,6 +123,7 @@ function BuildingButton({ building: b, scale: s, onActivate, onHover }) {
  *   facingNpc        npc id to turn toward the player (their dialogue is open)
  *   crowd            how many ambient students are out (game/crowd.js
  *                    crowdSize); a new crowd each day (spawnKey)
+ *   slot             'morning' | 'afternoon' | 'evening': the map's lighting
  *   focusRequest     { key, x, y, walk }: pan the camera to (x, y) in map px
  *                    and pulse a marker there; `walk` (optional, touch) is
  *                    { kind: 'enter', location } or { kind: 'talk', npcId }
@@ -148,6 +152,7 @@ export default function CampusMap({
   bark = null,
   facingNpc = null,
   crowd = 0,
+  slot = 'morning',
   focusRequest = null,
   edgeTargets = [],
   coverRef = null,
@@ -686,8 +691,6 @@ export default function CampusMap({
             npcId={n.npcId}
             x={n.x}
             y={n.y}
-            waiting={n.waiting}
-            bark={shownBark?.npcId === n.npcId ? shownBark : null}
             scale={scale}
             onActivate={handleActivateNpc}
             ref={(el) => (el ? npcElsRef.current.set(n.npcId, el) : npcElsRef.current.delete(n.npcId))}
@@ -708,6 +711,27 @@ export default function CampusMap({
         })}
         <AmbientStudents count={crowd} crowdKey={spawnKey} scale={scale} reducedMotion={reducedMotion} />
         <PlayerToken player={playerRef.current} scale={scale} ref={playerElRef} />
+        {/* Time-of-day lighting over everything on the ground (not the
+            bubbles, prompts and markers drawn after it): none in the
+            Morning, warm gold in the Afternoon, dusky blue in the Evening
+            with the lamp posts glowing. Fades between slots in CSS. */}
+        <div className={`map-tint map-tint--afternoon${slot === 'afternoon' ? ' is-on' : ''}`} aria-hidden="true" />
+        <div className={`map-tint map-tint--evening${slot === 'evening' ? ' is-on' : ''}`} aria-hidden="true" />
+        <div className={`lamp-lights${slot === 'evening' ? ' is-on' : ''}`} aria-hidden="true">
+          {LAMPS.map((l, i) => (
+            <span key={i} className="lamp-light" style={{ left: (l.x + l.w / 2) * scale, top: (l.bottom - l.h) * scale }} />
+          ))}
+        </div>
+        {npcs.map((n) => (
+          <NpcOverhead
+            key={n.npcId}
+            x={n.x}
+            y={n.y}
+            waiting={n.waiting}
+            bark={shownBark?.npcId === n.npcId ? shownBark : null}
+            scale={scale}
+          />
+        ))}
         {ping && (
           <span key={ping.key} className="map-ping" aria-hidden="true" style={{ left: ping.x * scale, top: ping.y * scale }} />
         )}

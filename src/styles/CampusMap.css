@@ -457,3 +457,85 @@
     animation: none;
   }
 }
+
+/* NPC bubbles ("!" and barks): a box over the NPC, above the lighting. */
+.npc-overhead {
+  position: absolute;
+  z-index: 4998;
+  pointer-events: none;
+}
+
+/* ---- Time-of-day lighting ----------------------------------------------
+   Two full-map washes over everything on the ground (sprites sit at z-index
+   = their feet's y, under 1000): faint warm gold in the Afternoon, dusky
+   blue in the Evening. Bubbles, prompts, labels and markers are above them.
+   They fade between slots over ~600 ms. */
+.map-tint {
+  position: absolute;
+  inset: 0;
+  z-index: 1000;
+  pointer-events: none;
+  mix-blend-mode: multiply;
+  opacity: 0;
+  transition: opacity 600ms var(--ease-out);
+}
+.map-tint--afternoon {
+  background: #ffcf7a;
+}
+.map-tint--afternoon.is-on {
+  opacity: 0.28;
+}
+.map-tint--evening {
+  background: #4f5c9e;
+}
+.map-tint--evening.is-on {
+  opacity: 0.5;
+}
+
+/* Evening: each lamp post's lantern glows, with a soft pool of light around
+   it. Stepped rings instead of a smooth gradient, to stay pixel-y. */
+.lamp-lights {
+  position: absolute;
+  inset: 0;
+  z-index: 1001;
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 600ms var(--ease-out);
+}
+.lamp-lights.is-on {
+  opacity: 1;
+}
+.lamp-light {
+  position: absolute;
+  /* (left, top) is the lamp's top center; the lantern is 2..7 px down. */
+  width: calc(var(--s) * 48);
+  height: calc(var(--s) * 48);
+  margin-left: calc(var(--s) * -24);
+  margin-top: calc(var(--s) * -19);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle closest-side,
+    rgba(255, 226, 150, 0.55) 0 22%,
+    rgba(255, 206, 120, 0.28) 22% 48%,
+    rgba(255, 196, 110, 0.12) 48% 78%,
+    transparent 78%
+  );
+  mix-blend-mode: screen;
+}
+/* The lantern itself, lit: its 6x6 glass in warm light. */
+.lamp-light::after {
+  content: '';
+  position: absolute;
+  left: calc(var(--s) * 21);
+  top: calc(var(--s) * 21);
+  width: calc(var(--s) * 6);
+  height: calc(var(--s) * 6);
+  background: #ffe9a8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .map-tint,
+  .lamp-lights {
+    transition: none;
+  }
+}
