@@ -588,7 +588,7 @@ export default function App() {
         </div>
       )}
 
-      {playing && state.dayIndex === 0 && !hintDismissed && !openLocation && !showDayCard && !menuOpen && (
+      {playing && state.dayIndex === 0 && !hintDismissed && !openLocation && !showDayCard && !menuOpen && !dialogue && !dayOver && !endingEarly && (
         <ControlsHint onClose={() => setHintDismissed(true)} />
       )}
 
