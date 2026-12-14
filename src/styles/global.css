@@ -69,7 +69,7 @@ canvas,
   line-height: 1;
   border: var(--px) solid var(--ink-900);
   box-shadow:
-    inset var(--px) var(--px) 0 rgba(255, 255, 255, 0.25),
+    inset var(--px) var(--px) 0 var(--shine-soft),
     inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--red-900),
     0 var(--px) 0 var(--ink-900);
   cursor: pointer;

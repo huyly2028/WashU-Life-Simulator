@@ -64,7 +64,7 @@
   position: absolute;
   inset: 0;
   background: var(--stat-color);
-  box-shadow: inset 0 var(--px) 0 rgba(255, 255, 255, 0.35);
+  box-shadow: inset 0 var(--px) 0 var(--shine);
   transform-origin: left center;
   transform: scaleX(var(--fill));
   transition:

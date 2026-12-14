@@ -92,7 +92,7 @@
   background: var(--ink-900);
   color: var(--cream-50);
   font-family: var(--font-display);
-  font-size: 13px;
+  font-size: var(--text-2xs);
 }
 
 .dialogue__result {

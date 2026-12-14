@@ -1,6 +1,6 @@
 /* The final exam: a wider modal with a timer bar and four answers. */
 .finals-backdrop {
-  background: rgba(28, 20, 22, 0.72);
+  background: var(--backdrop-heavy);
 }
 
 .finals {
@@ -127,7 +127,7 @@
   opacity: 1;
 }
 .finals__answer.is-wrong {
-  background: #e8a49a;
+  background: var(--red-200);
 }
 .finals__answer.is-dim {
   opacity: 0.5;

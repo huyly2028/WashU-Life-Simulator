@@ -1,7 +1,7 @@
 /* Report card: a big stamped GPA, a ruled list of what went into it, and
    the four stats in a row. */
 .report-backdrop {
-  background: rgba(28, 20, 22, 0.72);
+  background: var(--backdrop-heavy);
 }
 
 .report {

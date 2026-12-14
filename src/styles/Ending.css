@@ -3,7 +3,7 @@
    the right (scrolling by itself), Play again pinned along the bottom. */
 .ending-backdrop {
   background:
-    radial-gradient(ellipse at center, rgba(28, 20, 22, 0.55), rgba(28, 20, 22, 0.88)),
+    radial-gradient(ellipse at center, var(--backdrop), var(--backdrop-deep)),
     var(--backdrop);
 }
 

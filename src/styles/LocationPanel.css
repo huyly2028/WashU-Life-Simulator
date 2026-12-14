@@ -109,10 +109,10 @@
   background: var(--gold-300);
 }
 .action-card--special:hover:not(:disabled) {
-  background: #fde3ac;
+  background: var(--gold-200);
 }
 .action-card--special:disabled {
-  background: #efe0bd;
+  background: var(--gold-100);
 }
 .action-card__badge--special {
   background: var(--ink-900);

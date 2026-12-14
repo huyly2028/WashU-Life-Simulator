@@ -10,7 +10,7 @@
 }
 .pixel-loader__blocks {
   display: inline-flex;
-  gap: 4px;
+  gap: var(--space-1);
 }
 .pixel-loader__blocks span {
   width: 8px;

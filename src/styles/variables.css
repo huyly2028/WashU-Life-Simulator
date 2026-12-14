@@ -36,6 +36,9 @@
   --gold-700: #a8743a; /* trim shadow */
   --gold-500: #d6a054; /* lit trim */
   --gold-300: #fcd68c; /* window light */
+  --gold-200: #fde3ac; /* special card, hover */
+  --gold-100: #efe0bd; /* special card, not yet open */
+  --red-200: #e8a49a; /* wrong answer */
   --slate-700: #344056; /* roofs */
   --slate-300: #789cba; /* window glass */
   /* Title-screen sky, top to horizon: an early-fall afternoon. */
@@ -63,8 +66,24 @@
   --text-muted: var(--ink-500);
   --accent: var(--red-700);
   --accent-strong: var(--red-900);
-  --focus-ring: var(--gold-300);
+  --focus-ring: var(--red-700); /* 7:1 on cream; gold was too faint */
   --backdrop: rgba(28, 20, 22, 0.55); /* dims the map behind modals */
+  --backdrop-heavy: rgba(28, 20, 22, 0.72); /* full-screen cards (day, finals, report) */
+  --backdrop-deep: rgba(28, 20, 22, 0.88); /* the ending's darkest edge */
+  --shade-outside: rgba(28, 20, 22, 0.38); /* the forest past the map edge */
+  --shadow-ink: rgba(42, 28, 30, 0.35); /* hard drop shadows */
+  --shadow-ink-soft: rgba(42, 28, 30, 0.15);
+  --shade-bottom: rgba(0, 0, 0, 0.35); /* bottom bevel on dark tags */
+  --shine: rgba(255, 255, 255, 0.35); /* top highlight on fills */
+  --shine-soft: rgba(255, 255, 255, 0.25); /* top bevel on red buttons */
+
+  /* Time-of-day lighting over the map, and lit lamps in the evening. */
+  --tint-afternoon: #ffcf7a;
+  --tint-evening: #4f5c9e;
+  --lamp-glass: #ffe9a8;
+  --lamp-glow-1: rgba(255, 226, 150, 0.55);
+  --lamp-glow-2: rgba(255, 206, 120, 0.28);
+  --lamp-glow-3: rgba(255, 196, 110, 0.12);
 
   /* Stat bar states: color shifts as a stat drops */
   --stat-good: var(--green-500);
@@ -82,11 +101,12 @@
      shaded bottom-right bevel, hard drop shadow. Square corners. */
   --panel-bevel:
     inset var(--px) var(--px) 0 var(--cream-50), inset calc(var(--px) * -1) calc(var(--px) * -1) 0 var(--cream-300);
-  --shadow-hard: 0 calc(var(--px) * 2) 0 rgba(42, 28, 30, 0.35);
+  --shadow-hard: 0 calc(var(--px) * 2) 0 var(--shadow-ink);
 
   /* Typography: pixel font for headings, labels, HUD; VT323 for reading */
   --font-display: 'Pixel Digits', 'Pixelify Sans', 'Courier New', monospace;
   --font-body: 'VT323', 'Courier New', monospace;
+  --text-2xs: 0.8125rem; /* map tags, keycaps */
   --text-xs: 0.875rem;
   --text-sm: 1rem;
   --text-md: 1.25rem; /* VT323 is small for its size; read at 20px */

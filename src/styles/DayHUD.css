@@ -82,7 +82,7 @@
   padding-left: 16px;
   background: var(--cream-300);
   color: var(--ink-700);
-  box-shadow: inset var(--px) var(--px) 0 rgba(42, 28, 30, 0.15);
+  box-shadow: inset var(--px) var(--px) 0 var(--shadow-ink-soft);
 }
 .day-hud__slot.is-now {
   background: var(--gold-500);
