@@ -436,6 +436,7 @@ export default function App() {
           ref={panelRef}
           locationId={openLocation}
           actions={locationActions(state, openLocation, weather)}
+          goal={completesGoal(state, openLocation) ? dailyGoal(state) : null}
           onChoose={handleChoose}
           onClose={closePanel}
         />

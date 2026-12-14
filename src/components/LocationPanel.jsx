@@ -14,11 +14,13 @@ const formatHours = (h) => `${h} hr${h === 1 ? '' : 's'}`;
  *   locationId  which location to show
  *   actions     from selectors.locationActions(): each action plus
  *               { available, reason }
+ *   goal        today's daily goal (DAY_GOALS) if it's here and not done
+ *               yet, else null: any action here completes it
  *   onChoose    called with an action id
  *   onClose     close the panel
  *   ref         forwarded to the panel element (App measures it)
  */
-export default function LocationPanel({ locationId, actions, onChoose, onClose, ref }) {
+export default function LocationPanel({ locationId, actions, goal, onChoose, onClose, ref }) {
   const loc = LOCATIONS[locationId];
   const titleRef = useRef(null);
 
@@ -43,6 +45,15 @@ export default function LocationPanel({ locationId, actions, onChoose, onClose, 
       </header>
 
       <p className="location-panel__blurb">{loc.blurb}</p>
+
+      {goal && (
+        <div className="location-panel__goal">
+          <p>
+            <strong>Today's goal:</strong> {goal.text}. Any action here completes it.
+          </p>
+          <EffectChips effects={goal.reward} />
+        </div>
+      )}
 
       {actions.length ? (
         <ul className="action-list">

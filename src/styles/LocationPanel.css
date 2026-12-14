@@ -48,6 +48,24 @@
   color: var(--text-muted);
 }
 
+/* Today's daily goal is here: a small callout above the actions. */
+.location-panel__goal {
+  display: grid;
+  gap: var(--space-1);
+  margin: 0 0 var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--cream-50);
+  border: var(--px) dashed var(--green-700);
+}
+.location-panel__goal p {
+  margin: 0;
+}
+.location-panel__goal strong {
+  font-family: var(--font-display);
+  font-weight: normal;
+  color: var(--green-700);
+}
+
 .action-list {
   list-style: none;
   margin: 0;

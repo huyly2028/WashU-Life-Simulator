@@ -79,9 +79,10 @@ function mainText(item) {
 function subText(item) {
   if (item.kind === 'obligation') return `${placeName(item.location)} (required)`;
   if (item.kind === 'goal') {
-    return Object.entries(item.reward)
+    const reward = Object.entries(item.reward)
       .map(([stat, v]) => `${formatDelta(v)} ${statLabel(stat)}`)
       .join(', ');
+    return `Any action there · ${reward}`;
   }
   return placeName(item.location);
 }
