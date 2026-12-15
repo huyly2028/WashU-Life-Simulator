@@ -14,7 +14,7 @@ export const SLEEP_ENERGY = { early: 32, normal: 26, late: 14 };
 
 // Cost every night to every stat, so idling isn't free and nothing stays
 // maxed out by itself. College stress builds fastest.
-export const NIGHTLY_DRAIN = { smarts: 4, energy: 5, mental: 7, physical: 5 };
+export const NIGHTLY_DRAIN = { smarts: 3, energy: 5, mental: 7, physical: 5 };
 
 // Diminishing returns: any gain (actions, choices, specials, sleep) to a
 // stat that's already at or above HIGH_STAT_AT is multiplied by
@@ -72,7 +72,10 @@ export const SURPRISE_EVENT_CHANCE = 0.2;
 // Endings (data/endings.js), checked in this order on the final stats; the
 // first that fits wins (state/selectors.js endingId).
 export const ENDING_BURNOUT_AT = 10; // any stat at or below: Burnout
-export const ENDING_EVERYTHING_ENERGY_BELOW = 40; // club + chapter + low Energy
+// Club + chapter + Energy below this. The ending is read after the last
+// night's sleep, which gives back about 20 Energy, so "Slept Never" means
+// ending under 60; it lines up with Balanced's floor, so they never overlap.
+export const ENDING_EVERYTHING_ENERGY_BELOW = 60;
 export const ENDING_BALANCED_MIN = 60; // every stat at least this: Balanced
 export const ENDING_DEANS_SMARTS = 80; // Dean's List
 export const ENDING_LEGEND_MENTAL = 70; // Social Legend: high Mental Health...
