@@ -7,15 +7,34 @@
  * the same world as the map.
  */
 /*
+ * Fonts: Pixelify Sans and VT323 from Google Fonts (SIL Open Font License),
+ * self-hosted in src/fonts/ (Latin subset) so no stylesheet from another
+ * server blocks the first paint. Vite fingerprints the files.
+ */
+@font-face {
+  font-family: 'Pixelify Sans';
+  src: url('../fonts/pixelify-sans-latin.woff2') format('woff2');
+  font-weight: 400 700;
+  font-style: normal;
+  font-display: swap;
+}
+@font-face {
+  font-family: 'VT323';
+  src: url('../fonts/vt323-latin.woff2') format('woff2');
+  font-weight: 400;
+  font-style: normal;
+  font-display: swap;
+}
+/*
  * Pixelify Sans draws some digits in a stylized way ("5" reads as "S",
  * "2" as "8"), and numbers matter here (stats, effects, dates, GPA). So
  * digits in the display font come from VT323 instead: this face covers
  * only 0-9 (unicode-range) and is listed first in --font-display, scaled
- * to Pixelify's cap height. Same font file the page already loads.
+ * to Pixelify's cap height. Same font file as VT323 above.
  */
 @font-face {
   font-family: 'Pixel Digits';
-  src: url(https://fonts.gstatic.com/s/vt323/v18/pxiKyp0ihIEF2isfFJXUdVNF.woff2) format('woff2');
+  src: url('../fonts/vt323-latin.woff2') format('woff2');
   unicode-range: U+0030-0039;
   size-adjust: 135%;
   font-weight: 100 900;

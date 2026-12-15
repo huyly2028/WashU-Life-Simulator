@@ -29,11 +29,10 @@
       content="Walk a pixel-art Danforth campus through 24 days of freshman year, with real St. Louis weather for every date.">
     <meta name="twitter:image" content="https://huyly2028.github.io/WashU-Life-Simulator/og-image.png">
     <link rel="icon" type="image/svg+xml" href="/favicon.svg">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link
-      rel="stylesheet"
-      href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@400..700&family=VT323&display=swap">
+    <!-- The two pixel fonts (self-hosted, see src/styles/variables.css), fetched
+         early so the title never flashes a fallback font. -->
+    <link rel="preload" href="/src/fonts/pixelify-sans-latin.woff2" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" href="/src/fonts/vt323-latin.woff2" as="font" type="font/woff2" crossorigin>
   </head>
   <body>
     <div id="root"></div>
