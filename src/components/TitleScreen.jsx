@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react';
+import { Fragment, useRef, useState } from 'react';
 import { asset } from '../assets.js';
 import { CONTROLS_HINT } from '../game/controls.js';
 import useFocusTrap from '../hooks/useFocusTrap.js';
@@ -68,6 +68,20 @@ const WALKERS = [
   { sheet: 'students/student_08', dir: 'left', feet: PATH_Y + 11, dur: 40, delay: -22, rest: 176 },
   { sheet: 'students/student_11', dir: 'right', feet: PATH_Y + 10, dur: 46, delay: -31, rest: 230 },
 ];
+
+// A "a · b · c" line that only wraps between its parts, with each "·" kept
+// at the end of a line (never starting one).
+function Segments({ text }) {
+  const parts = text.split(' · ');
+  // The space between parts sits outside the no-wrap spans: that's where a
+  // line may break.
+  return parts.map((part, i) => (
+    <Fragment key={i}>
+      {i > 0 && ' '}
+      <span className="title__segment">{i < parts.length - 1 ? `${part} ·` : part}</span>
+    </Fragment>
+  ));
+}
 
 // Layered by the bottom edge, like everything on the campus map.
 const px = (n) => ({ '--x': n.x, '--y': n.y, '--w': n.w, '--h': n.h, zIndex: n.y + n.h });
@@ -161,8 +175,12 @@ export default function TitleScreen({ saveStatus, summary, onContinue, onNewYear
             <p className="title__note">Saving is unavailable in this browser, so progress won&apos;t be kept.</p>
           )}
 
-          <p className="title__controls">{CONTROLS_HINT}</p>
-          <p className="title__credits">Real St. Louis weather from Open-Meteo · exam questions from Open Trivia DB</p>
+          <p className="title__controls">
+            <Segments text={CONTROLS_HINT} />
+          </p>
+          <p className="title__credits">
+            <Segments text="Real St. Louis weather from Open-Meteo · exam questions from Open Trivia DB" />
+          </p>
         </div>
       </div>
 
