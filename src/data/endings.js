@@ -27,7 +27,7 @@ export const DAY_FLAVOR = {
   "first-day": "You got lost twice on the way to your first class. Everyone did. Nobody admits it.",
   "club-fair": "Mudd Field is covered in folding tables and free stickers. Every club wants you. Choose wisely.",
   "labor-day": "No classes! The whole campus is either asleep or at the Village.",
-  "regular-fall": "Just a regular Tuesday. The leaves are starting to turn. You're starting to get the hang of this.",
+  "regular-fall": "Just a regular Wednesday. The leaves are starting to turn. You're starting to get the hang of this.",
   "first-midterm": "Midterm season. Olin is full. Bear's Den is full. Everyone's eyes are full of fear.",
   "fall-break": "A long weekend. Half the floor went home. The other half is sleeping until 2 PM.",
   "halloween": "Every person on campus is a cat, a cowboy, or a costume that requires explaining.",
