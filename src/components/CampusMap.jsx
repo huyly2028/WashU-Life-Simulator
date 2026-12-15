@@ -421,11 +421,27 @@ export default function CampusMap({
   const labelId = hover.focus ?? hover.pointer;
   const labelBuilding = labelId && BUILDINGS.find((b) => b.id === labelId);
 
+  // Whether the last input was the Tab key. Only Tabbing to a building
+  // pans the camera to it: the game also moves focus by itself (to Your
+  // Room when a day starts, back to a building when its panel closes), and
+  // browsers disagree on whether that counts as :focus-visible.
+  const tabbedRef = useRef(false);
+  useEffect(() => {
+    const onKey = (e) => (tabbedRef.current = e.key === 'Tab');
+    const onPointer = () => (tabbedRef.current = false);
+    window.addEventListener('keydown', onKey, true);
+    window.addEventListener('pointerdown', onPointer, true);
+    return () => {
+      window.removeEventListener('keydown', onKey, true);
+      window.removeEventListener('pointerdown', onPointer, true);
+    };
+  }, []);
+
   const handleHover = useCallback((id, isFocus, fromKeyboard = false) => {
     setHover((h) => (isFocus ? { ...h, focus: id } : { ...h, pointer: id }));
     // Tabbing to a building that's off screen brings it into view. (Mouse
     // and touch clicks also focus the button; those shouldn't move the map.)
-    if (fromKeyboard && id) {
+    if (fromKeyboard && tabbedRef.current && id) {
       const b = BUILDINGS.find((x) => x.id === id);
       lookRef.current = { x: b.x + b.w / 2, y: b.bottom - b.h / 2 };
       freeCamRef.current = false;
