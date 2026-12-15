@@ -98,15 +98,24 @@
   cursor: pointer;
   transition:
     background-color var(--dur-fast) var(--ease-out),
-    opacity var(--dur-med) var(--ease-out);
+    color var(--dur-med) var(--ease-out);
 }
 .today__item:hover,
 .today__item:focus-visible {
   background: var(--cream-100);
   border-color: var(--cream-300);
 }
+/* Done: struck through in the muted text color (still 4.5:1 on cream),
+   with the check mark. No opacity fade, so it stays readable. */
 .today__item.is-done {
-  opacity: 0.5;
+  color: var(--text-muted);
+}
+.today__item.is-done .today__main {
+  text-decoration: line-through;
+  text-decoration-thickness: var(--px);
+}
+.today__item.is-done .today__icon {
+  filter: grayscale(1);
 }
 /* A talk whose time hasn't come yet: greyed out until it does. */
 .today__item.is-later {
