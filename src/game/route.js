@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Click-to-travel routes from wherever the player is standing.
 //
 // mapPaths.js's findRoute() goes door to door. Now that the player can be

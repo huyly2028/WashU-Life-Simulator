@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { STATS, STAT_MIN, STAT_MAX, STAT_START } from '../data/stats.js';
 import { ACTIONS_PER_DAY, ROMANCE_SPRING_MENTAL, STANDING_START, OBLIGATION_SKIP_STANDING } from '../data/rules.js';
 import { CALENDAR } from '../data/calendar.js';

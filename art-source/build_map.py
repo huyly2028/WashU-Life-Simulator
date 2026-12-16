@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Single source of truth for the campus map.
 Builds the tile grid, places buildings/scenery, defines the walking graph,
 validates it, then writes src/data/mapLayout.js, src/data/mapPaths.js and

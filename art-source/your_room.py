@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Your Room (South 40 residence hall): pale stucco and taupe blocks with green
 shutters, yellow and striped awnings, black balconies, and the orange tower with
 the dark diamond lattice and arched limestone base. 96x84."""

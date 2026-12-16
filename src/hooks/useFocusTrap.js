@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { useEffect } from 'react';
 
 const FOCUSABLE = 'button:not([disabled]), [href], input:not([disabled]), select, textarea, [tabindex]:not([tabindex="-1"])';

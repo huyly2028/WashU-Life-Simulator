@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // The short narrative line on each semester's report card, by GPA band
 // (rules.js GPA_HIGH_MIN / GPA_MID_MIN). Text is final.
 export const REPORT_LINES = {

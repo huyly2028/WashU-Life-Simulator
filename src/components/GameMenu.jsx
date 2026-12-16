@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { useRef, useState } from 'react';
 import { CONTROLS_HINT, CONTROLS_HINT_TOUCH, isTouchOnly } from '../game/controls.js';
 import useFocusTrap from '../hooks/useFocusTrap.js';

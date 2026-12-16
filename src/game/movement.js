@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Free walking with the keyboard. Plain functions; the map's animation loop
 // calls them every frame.
 

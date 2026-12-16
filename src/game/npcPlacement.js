@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Where NPCs stand: just beside a building's door so they don't block it.
 import { BUILDINGS } from '../data/mapLayout.js';
 

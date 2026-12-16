@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Walking graph for click-to-travel. Generated from art-source/build_map.py.
 // Every edge is a straight horizontal or vertical run along path tiles
 // (validated at generation). Node ids that match a location id are doors.

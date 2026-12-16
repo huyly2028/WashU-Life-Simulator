@@ -1,3 +1,4 @@
+/* Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made". */
 /* The window onto the map. The map itself is bigger than the screen and
    is moved with a transform (the camera), never scrolled. */
 .map-viewport {

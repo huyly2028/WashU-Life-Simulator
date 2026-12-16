@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // The year, compressed into key days. `date` is a real ISO date in the
 // 2025-26 academic year, used to look up that day's actual St. Louis
 // weather. Dates are approximate but realistic.

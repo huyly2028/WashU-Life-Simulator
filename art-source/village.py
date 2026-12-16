@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """The Village: red brick collegiate gothic, slate roof with dormers, a crenellated
 tower bay over a limestone double-arch porch, green Adirondack chairs. 112x80."""
 from common import Canvas

@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Sumers Recreation Center: red-granite gothic front with crenellated towers,
 limestone arch entrance and red banners, a glass addition to the right, a brick
 pier colonnade to the left, and the bronze bears statue out front. 112x84."""

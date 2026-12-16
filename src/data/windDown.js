@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Lines for the end-of-day card, picked at random by the kind of night
 // (selectors.sleepOutcome(state).night): "early" (ended the day with time
 // slots left), "normal", or "late" (the day's last action was a late one).

@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Surprise events, endings, and calendar flavor text."""
 from people import C
 

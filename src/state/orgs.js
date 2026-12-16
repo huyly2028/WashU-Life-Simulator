@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Clubs and the chapter: membership, standing, their actions, obligation
 // days and perks. Pure functions over game state; content lives in
 // data/clubs.js and data/clubActions.js.

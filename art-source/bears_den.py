@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Bear's Den (South 40 House), pixel art, 3/4 top-down view, 96x84.
 Orange brick gabled wings with diamond brickwork, limestone ground floor with
 arched windows, a stone-arch entrance with the green neon sign from inside BD,

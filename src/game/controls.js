@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Keyboard controls for walking the campus.
 
 // Movement keys -> direction. WASD uses `code` (the physical key), so it

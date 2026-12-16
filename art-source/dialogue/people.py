@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """All NPC encounters, barks and epilogues. Single source for the JS data and the readable script."""
 
 

@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Real St. Louis weather for each calendar day, from the Open-Meteo
 // historical archive. One request covers the whole academic year; each
 // in-game day looks itself up by date. If the request fails or a date is

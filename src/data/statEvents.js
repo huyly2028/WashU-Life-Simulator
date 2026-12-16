@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Stat-interaction events (CLAUDE.md "Stat interactions"). Same shape as an
 // encounter in encounters.js, with an icon instead of an NPC. Each opens by
 // itself at the start of a day when its trigger holds (rules.js thresholds)

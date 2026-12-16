@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // What the player can't walk through, built once from the map layout.
 // All boxes are { x, y, w, h } in map px (x, y = top-left corner).
 //

@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Extra art for the full campus map: road + crosswalk tiles, smaller
 non-interactive 'filler' buildings, and the running track."""
 import random

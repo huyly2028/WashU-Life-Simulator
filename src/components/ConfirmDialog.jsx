@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { useRef } from 'react';
 import useFocusTrap from '../hooks/useFocusTrap.js';
 import '../styles/Modal.css';

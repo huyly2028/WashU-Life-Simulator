@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { NPCS } from '../data/npcs.js';
 import { asset } from '../assets.js';
 import '../styles/Portrait.css';

@@ -1,3 +1,4 @@
+/* Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made". */
 /* NPC portrait: one 64x64 frame of the sheet at a whole-number scale.
    --frame (0 neutral, 1 happy, 2 upset) picks the frame. */
 .portrait {

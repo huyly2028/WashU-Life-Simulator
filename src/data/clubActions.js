@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Phase 4: actions that only exist for club members and chapter members.
 // Same fields as actions in locations.js, plus `club` (only for members of that
 // club) or `greek` ("member", or "frat"/"sorority" for track-specific actions),

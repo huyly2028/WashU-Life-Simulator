@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Tunable numbers for the daily loop. Kept in data (not components) so
 // balancing never means hunting through UI code.
 

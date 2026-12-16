@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Campus map layout. Generated from art-source/build_map.py; edit there and
 // re-run rather than hand-editing (or hand-edit freely and stop regenerating).
 // All coordinates are 1x map pixels; scale the whole map by one whole number.

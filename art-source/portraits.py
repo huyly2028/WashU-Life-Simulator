@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """NPC portraits: 64x64 busts with three expressions (neutral, happy, upset),
 built from parts (skin, hair style, outfit, accessories) so every character
 shares proportions, outline and palette with the rest of the game.

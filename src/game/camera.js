@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Camera math for the map viewport. Plain functions with no React, called
 // from the map's single animation loop.
 //

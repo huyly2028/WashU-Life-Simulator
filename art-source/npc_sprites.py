@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Full-body map sprites for every NPC, matching the player sprite exactly:
 16x24 frames, 48x96 sheet, rows down/left/right/up, columns stand/walkA/walkB,
 1px dark outline and a foot shadow. Each NPC's look mirrors their portrait.

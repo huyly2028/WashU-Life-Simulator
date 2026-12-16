@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Ambient students: purely decorative people who wander the path network
 // (data/mapPaths.js) so campus feels lived in. Never game state, never
 // saved. Plain functions over plain objects so the map's animation loop can

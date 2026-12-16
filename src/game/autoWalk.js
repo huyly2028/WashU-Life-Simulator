@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Click-to-travel walks: the player follows a list of points at a constant
 // speed, but long routes speed up so no walk takes longer than MAX_WALK_MS.
 // Plain functions; the map's animation loop advances the walk each frame.

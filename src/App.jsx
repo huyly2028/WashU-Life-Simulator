@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { useEffect, useReducer, useRef, useState } from 'react';
 import { gameReducer } from './state/gameReducer.js';
 import { createStartState, hasDebugParams } from './state/debugStart.js';

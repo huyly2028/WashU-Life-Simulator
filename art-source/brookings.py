@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Brookings Hall, pixel art, 3/4 top-down view.
 Drawn pixel by pixel on a 128x80 canvas (8x5 tiles of 16px), then exported
 at 1x (for the game, scaled with image-rendering: pixelated) and 4x (preview).

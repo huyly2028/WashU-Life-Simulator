@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Encounter logic: which encounters can happen, and what a choice does.
 // Pure functions over game state; the reducer and the UI both use them.
 // All content (lines, choices, numbers) lives in data/encounters.js.

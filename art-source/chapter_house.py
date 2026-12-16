@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Chapter House in the WashU Fraternity Row style: brown-orange brick with steep
 gables, a tall chimney, gray stone quoin trim down the corners and centre,
 stone-framed windows, a curved parapet on the left wing with an arched door,

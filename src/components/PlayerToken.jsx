@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { asset } from '../assets.js';
 
 // Sprite sheet layout (public/assets/sprites/player.png, 48x96):

@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { useEffect, useRef } from 'react';
 import { GROUND, TILE, TILE_TYPES, MAP_WIDTH, MAP_HEIGHT, SCENERY } from '../data/mapLayout.js';
 import { asset } from '../assets.js';

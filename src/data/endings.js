@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Generated from the dialogue script. Placeholder-free: this is the real game text.
 export const ENDINGS = {
   "deans-list": {

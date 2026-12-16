@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Display formatting shared by the HUD and panels.
 
 // "2025-08-20" -> "Wed, Aug 20". Parsed by hand: new Date("2025-08-20")

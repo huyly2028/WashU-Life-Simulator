@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Offline question bank for the finals quiz, used when Open Trivia DB can't
 // be reached (or rate-limits us). Same shape as api/trivia.js returns:
 //   { category, question, correct, incorrect: [three wrong answers] }

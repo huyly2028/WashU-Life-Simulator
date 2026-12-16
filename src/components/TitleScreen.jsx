@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { Fragment, useRef, useState } from 'react';
 import { asset } from '../assets.js';
 import { CONTROLS_HINT } from '../game/controls.js';

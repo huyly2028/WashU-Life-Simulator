@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Shared palette and drawing helpers so every building matches."""
 import random
 from PIL import Image

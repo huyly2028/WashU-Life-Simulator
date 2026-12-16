@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { NPCS } from '../data/npcs.js';
 import { LOCATIONS } from '../data/locations.js';
 import { timePhrase } from '../data/slots.js';

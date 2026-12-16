@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // The three time slots of every day. Each action takes exactly one, so a day
 // is three actions: Morning -> Afternoon -> Evening. state.slot counts the
 // slots used (0..3; 3 means the day is over).

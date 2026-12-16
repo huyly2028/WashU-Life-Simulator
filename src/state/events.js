@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Surprise events: random moments after an action (data/surpriseEvents.js).
 // Which ones can happen is decided here, purely; the roll itself (random
 // numbers) happens in App and is passed in, so the reducer stays pure.

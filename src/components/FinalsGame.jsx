@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { useEffect, useRef, useState } from 'react';
 import { fetchExamQuestions } from '../api/trivia.js';
 import {

@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { useEffect, useRef } from 'react';
 import { LOCATIONS } from '../data/locations.js';
 import EffectChips, { formatDelta } from './EffectChips.jsx';

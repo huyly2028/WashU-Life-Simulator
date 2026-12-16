@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Olin Library: modern long block, ground-floor glass under a deep white slab,
 vertical limestone fins on the upper floor, inscription panel, and the
 octagonal glass cupola with its wide overhanging cap. Bikes out front. 112x72."""

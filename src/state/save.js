@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Saving: the game state (only the reducer's state, never UI or weather) in
 // localStorage under one versioned key, plus transfer codes to move a save
 // between browsers. Every storage call is wrapped in try/catch: private

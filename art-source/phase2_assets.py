@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Phase 2 art: ground tiles, scenery, player walk sheet, stat + weather icons.
 Same palette and 1px dark outline as the buildings."""
 import math

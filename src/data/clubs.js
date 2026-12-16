@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Clubs (fall, joined at the Club Fair) and the chapter (spring, joined on
 // Bid Day). Their actions are in clubActions.js; their people (leaders and
 // bigs) in npcs.js; their story moments in encounters.js.

@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { STATS, STAT_WARN_BELOW, STAT_LOW_BELOW } from '../data/stats.js';
 
 const STAT_NAMES = Object.fromEntries(STATS.map((s) => [s.id, s.label]));

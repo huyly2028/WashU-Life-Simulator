@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Open Trivia DB: five multiple-choice questions for a final exam.
 // https://opentdb.com/api.php?amount=5&type=multiple&category=<id>
 //

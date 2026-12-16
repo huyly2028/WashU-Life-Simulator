@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // The four player stats. Order here is the order they render in the HUD.
 export const STATS = [
   { id: 'smarts', label: 'Smarts' },

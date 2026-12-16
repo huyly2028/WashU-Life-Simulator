@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 """Danforth University Center (DUC): pinkish-tan granite collegiate gothic with
 limestone trim, gray slate roofs with plum dormers, steep limestone-coped gables
 with finials, the round crenellated tower, an oriel bay, an arched red-door

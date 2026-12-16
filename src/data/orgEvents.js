@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Standing at 0 in a club or the chapter: first a warning from the leader or
 // your big, then, if standing hits 0 again, you're let go. They open by
 // themselves at the start of a day (trigger: 'standingZero').

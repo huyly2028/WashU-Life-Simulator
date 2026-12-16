@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { NPCS } from './npcs.js';
 
 // Every visitable place and the actions offered there. Every action takes

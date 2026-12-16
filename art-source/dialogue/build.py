@@ -1,3 +1,4 @@
+# Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import json, sys
 sys.path.insert(0, '.')
 from people import ENCOUNTERS, NPCS

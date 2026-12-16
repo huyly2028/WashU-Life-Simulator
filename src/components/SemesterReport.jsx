@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 import { useRef } from 'react';
 import { STATS } from '../data/stats.js';
 import { NPCS } from '../data/npcs.js';

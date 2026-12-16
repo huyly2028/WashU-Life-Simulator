@@ -1,3 +1,4 @@
+// Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made".
 // Testing shortcut: start partway through the year from the page URL, so a
 // story moment can be reached without playing up to it. Ignored without
 // parameters, and Restart always starts a normal new year.

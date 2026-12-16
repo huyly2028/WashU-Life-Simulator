@@ -1,3 +1,4 @@
+/* Written with Claude Code (Claude Opus 5.5) under my direction; see README "How this was made". */
 /* Bottom-center card after an action. Pointer events pass through so it
    never gets in the way of walking or clicking a building. */
 .action-result-region {
