@@ -166,4 +166,4 @@ All content lives in `src/data/`, so adding an encounter, an event or an action 
 
 ## How this was made
 
-<!-- TODO: write this section myself. -->
+The concept, game design, characters, and creative direction are mine: a WashU freshman year built around real campus places, St. Louis spots, and characters based on my friends (with their permission). I planned the project in a design document (CLAUDE.md, included in this repo) and built it phase by phase with Claude Code (Claude Opus 5.5), reviewing, play-testing, and revising each part. The pixel art (drawn by the Python scripts in art-source/), the campus map layout, and most of the dialogue were generated with Claude from my reference photos, descriptions, and direction, then revised to fit the game. Live data comes from the Open-Meteo historical weather API and the Open Trivia DB API.
