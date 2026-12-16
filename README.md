@@ -158,10 +158,11 @@ All content lives in `src/data/`, so adding an encounter, an event or an action 
 
 ## Credits
 
-- **Art:** all pixel art is original, drawn for this project with the Python scripts in `art-source/`. That covers the campus, buildings, characters, portraits and icons.
-- **Writing:** all dialogue, events and endings are original.
+- **Art:** all pixel art is original and was generated with Claude via the Python scripts in `art-source/`. That covers the campus, buildings, characters, portraits and icons.
+- **Writing and data:** the dialogue, the campus map, and the character data were written with Claude from my direction.
 - **Fonts:** [Pixelify Sans](https://fonts.google.com/specimen/Pixelify+Sans) and [VT323](https://fonts.google.com/specimen/VT323), from Google Fonts (SIL Open Font License).
-- **Data:** weather from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0) and trivia questions from [Open Trivia DB](https://opentdb.com/) (CC BY-SA 4.0).
+- **Weather data:** from [Open-Meteo](https://open-meteo.com/) (CC BY 4.0).
+- **Quiz questions:** from [Open Trivia DB](https://opentdb.com/) (CC BY-SA 4.0).
 - **Disclaimer:** this is a student project and isn't affiliated with Washington University in St. Louis. It uses no official logos, seals or trademarks.
 
 ## How this was made
